@@ -14,7 +14,7 @@ PDF_LOCK = Lock()  # PyMuPDF calls share process state even across separate docu
 
 def process_pdf(pdf: bytes, proposer: HeaderProposer | None = None) -> tuple[list[VerifiedTable], list[dict]]:
     if len(pdf) > MAX_PDF_BYTES:
-        raise ExtractionError("The PDF exceeds the 10 MiB limit")
+        raise ExtractionError("The PDF exceeds the 10 MiB limit", code="pdf_too_large")
     with PDF_LOCK:
         grids = extract_grids(pdf)
     tables = []
@@ -26,7 +26,8 @@ def process_pdf(pdf: bytes, proposer: HeaderProposer | None = None) -> tuple[lis
         trace.append({"step": "structure", "table": grid.number, "method": structured.header_method,
                       "unit": structured.unit, "unit_evidence": structured.unit_evidence})
         verified = verify_table(structured)
+        counts = verified.status_counts
         trace.append({"step": "verify", "table": grid.number, "arithmetic": asdict(verified.arithmetic),
-                      "cells": len(verified.cells), "held": sum(bool(cell.reasons) for cell in verified.cells.values())})
+                      "cells": len(verified.cells), "held": counts["held"], "status_counts": counts})
         tables.append(verified)
     return tables, trace

@@ -5,10 +5,12 @@ from pathlib import Path
 import sys
 
 import httpx
+import pymupdf
+import pytest
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
 
-from api.main import app
+from api.main import app, results, results_lock
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -42,21 +44,58 @@ def test_http_upload_html_and_trace():
             body = post.json()
             assert [table["number"] for table in body["tables"]] == [1, 4]
             html = await client.get(body["html_path"])
-            assert html.status_code == 200 and "millions of U.S. dollars" in html.text
+            assert html.status_code == 200 and html.text == body["html"]
+            assert (await client.get(body["trace_path"])).json()["steps"] == body["trace"]
+            with results_lock:
+                results.pop(body["id"])
+            assert (await client.get(body["html_path"])).status_code == 404
+            assert (await client.get(body["trace_path"])).status_code == 404
+
+            assert "millions of U.S. dollars" in body["html"]
             markup = TableMarkup()
-            markup.feed(html.text)
+            markup.feed(body["html"])
             assert {"row", "rowgroup", "col", "colgroup"} <= markup.scopes
-            pdf_cells = sum(len(row["cells"]) for table in body["tables"] for row in table["rows"])
-            assert len(markup.cells) == pdf_cells
+            pdf_cells = [cell for table in body["tables"] for row in table["rows"] for cell in row["cells"]]
             assert any(len(cell["headers"].split()) > 4 for cell in markup.cells)
-            for cell in markup.cells:
+            for cell, payload in zip(markup.cells, pdf_cells, strict=True):
                 assert all(markup.ids[header] == "th" for header in cell["headers"].split())
                 assert markup.ids[cell["aria-describedby"]] == "span"
-            trace = (await client.get(body["trace_path"])).json()["steps"]
-            assert {step["step"] for step in trace} == {"extract", "structure", "verify", "render"}
-            bad = await client.post("/tables", files={"file": ("broken.pdf", b"invalid document", "application/pdf")})
-            assert bad.status_code == 422
-            assert (await client.get("/trace/missing")).status_code == 404
+                assert cell["class"] == payload["status"]
+            assert '<span class="cell-status">Arithmetic checked</span>' in body["html"]
+            assert '<span class="cell-status">Read, arithmetic unchecked</span>' in body["html"]
+            assert {step["step"] for step in body["trace"]} == {"extract", "structure", "verify", "render"}
+
+    asyncio.run(check())
+
+
+@pytest.mark.parametrize("missing", (None, [1, 4], [4]))
+def test_http_explains_pdf_rejections(missing):
+    if missing is None:
+        pdf = b"invalid document"
+    elif missing == [1, 4]:
+        with pymupdf.open() as document:
+            document.new_page().insert_text((30, 40), "Another report")
+            pdf = document.tobytes()
+    else:
+        with pymupdf.open(PDF) as document:
+            document.delete_page(9)
+            pdf = document.tobytes()
+
+    async def check():
+        transport = httpx.ASGITransport(app=app)
+        async with httpx.AsyncClient(transport=transport, base_url="http://testserver") as client:
+            response = await client.post("/tables", files={"file": ("upload.pdf", pdf, "application/pdf")})
+        assert response.status_code == 422
+        detail = response.json()["detail"]
+        scope = "This tool accepts Monthly Treasury Statement PDFs containing Table 1 and Table 4."
+        assert detail["message"].startswith(scope)
+        if missing is None:
+            assert detail["code"] == "invalid_pdf" and detail["missing_tables"] == []
+            assert "Could not open the file as a PDF" in detail["message"]
+        else:
+            assert detail["code"] == "missing_supported_tables" and detail["missing_tables"] == missing
+            titles = " and ".join(f"Table {number}" for number in missing)
+            assert detail["message"].endswith(f"Could not find the required table titles for {titles}.")
 
     asyncio.run(check())
 
@@ -71,7 +110,10 @@ def test_mcp_registered_tool_via_stdio():
                 assert any(tool.name == "verified_table" for tool in tools.tools)
                 result = await session.call_tool("verified_table", {"pdf_base64": b64encode(PDF.read_bytes()).decode()})
                 assert not result.isError
-                assert [table["number"] for table in result.structuredContent["tables"]] == [1, 4]
+                async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://testserver") as client:
+                    post = await client.post("/tables", files={"file": (PDF.name, PDF.read_bytes(), "application/pdf")})
+                assert post.status_code == 201
+                assert result.structuredContent == {key: post.json()[key] for key in ("tables", "html", "trace")}
                 invalid = await session.call_tool("verified_table", {"pdf_base64": "!"})
                 assert invalid.isError
 

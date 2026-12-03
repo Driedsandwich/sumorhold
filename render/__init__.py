@@ -1,10 +1,18 @@
 """Accessible HTML and provenance-preserving JSON."""
 
+from dataclasses import asdict
 from decimal import Decimal
 from html import escape
 from itertools import groupby
 
 from verify import Cell, VerifiedTable
+
+
+STATUS_LABELS = {
+    "arithmetic_checked": "Arithmetic checked",
+    "read_unchecked": "Read, arithmetic unchecked",
+    "held": "Held for review",
+}
 
 
 def json_amount(value: Decimal | None) -> int | str | None:
@@ -23,12 +31,24 @@ def table_json(table: VerifiedTable) -> dict:
             cell = table.cells.get((row.index, j))
             if cell is None:
                 continue
+            checks = []
+            for check in cell.arithmetic_checks:
+                target_row, target_col = check.target
+                checks.append({
+                    "description": check.description, "role": "total" if check.target == (row.index, j) else "component",
+                    "total_row_index": target_row, "total_column_index": target_col,
+                    "total_row_header_path": list(structure.rows[target_row].path),
+                    "total_column_header_path": list(structure.columns[target_col]),
+                })
+            footnote = cell.candidate.raised_footnote
             cells.append({
                 "value": json_amount(cell.parsed.value), "kind": cell.parsed.kind,
                 "source_text": cell.candidate.raw, "footnote": cell.parsed.footnote,
+                "footnote_evidence": asdict(footnote) if footnote and cell.parsed.footnote == footnote.marker.text.strip() else None,
                 "row_header_path": list(row.path), "column_header_path": list(column),
                 "unit": structure.unit, "page": grid.page, "bbox": cell.candidate.bbox,
                 "bbox_kind": cell.candidate.bbox_kind, "status": cell.status, "reasons": cell.reasons,
+                "arithmetic_checks": checks,
             })
         rows.append({"row_header_path": list(row.path), "page": grid.page,
                      "bbox": grid.rows[row.index].label_bbox, "cells": cells})
@@ -37,21 +57,21 @@ def table_json(table: VerifiedTable) -> dict:
         "unit_evidence": {"text": structure.unit_evidence, "page": grid.page, "bbox": structure.unit_bbox},
         "threshold": json_amount(table.threshold), "coordinates": "PDF points from unrotated top left, one-based page",
         "page": grid.page, "bbox": grid.bbox, "column_header_paths": [list(path) for path in structure.columns],
-        "rows": rows,
+        "status_counts": table.status_counts, "rows": rows,
     }
 
 
 def display(cell: Cell, threshold: Decimal | None) -> str:
     if cell.reasons:
-        message = escape(". ".join(cell.reasons))
-        return f'<strong>Held for review.</strong> {message}'
-    if cell.parsed.kind == "no_transactions":
-        return "No transactions"
-    if cell.parsed.kind == "below_threshold":
-        return f"Magnitude below {threshold}"
-    if cell.parsed.kind in {"blank", "dash"}:
-        return "Blank" if cell.parsed.kind == "blank" else "Dash in source"
-    return escape(cell.candidate.raw)
+        return escape(". ".join(cell.reasons))
+    evidence = cell.candidate.raised_footnote
+    content = {
+        "no_transactions": "No transactions", "below_threshold": f"Magnitude below {threshold}",
+        "blank": "Blank", "dash": "Dash in source",
+    }.get(cell.parsed.kind, escape(evidence.amount.text if evidence else cell.candidate.raw))
+    if evidence:
+        content += f' <small>Footnote {escape(evidence.marker.text.strip())}</small>'
+    return content
 
 
 def table_html(table: VerifiedTable) -> str:
@@ -97,7 +117,11 @@ def table_html(table: VerifiedTable) -> str:
                     period = [period_ids[path[0]]] if grouped else []
                     headers = " ".join([*ancestors, row_id, *period, f"{prefix}-c{j}"])
                     cell = table.cells[row.index, j]
-                    output.append(f'<td headers="{headers}" aria-describedby="{unit_id}">{display(cell, table.threshold)}</td>')
+                    status = cell.status
+                    output.append(
+                        f'<td headers="{headers}" aria-describedby="{unit_id}" class="{status}">'
+                        f'{display(cell, table.threshold)} <span class="cell-status">{STATUS_LABELS[status]}</span></td>'
+                    )
             output.append("</tr>")
         output.append("</tbody>")
     output.append("</table>")
@@ -123,6 +147,10 @@ th, td {{ border: 1px solid #a3acb9; padding: .4rem .6rem; }}
 th {{ text-align: left; background: #eef3f9; }}
 tbody th {{ padding-inline-start: calc(.6rem + var(--depth) * .9rem); }}
 td {{ text-align: right; font-variant-numeric: tabular-nums; }}
+.cell-status {{ display: block; font-size: .875rem; font-weight: 600; }}
+td.arithmetic_checked {{ background: #edf7ee; color: #194223; }}
+td.read_unchecked {{ background: #f1f4f8; color: #24364c; }}
+td.held {{ background: #fcefeb; color: #751f17; }}
 </style>
 </head>
 <body>
@@ -131,3 +159,11 @@ td {{ text-align: right; font-variant-numeric: tabular-nums; }}
 </main>
 </body>
 </html>"""
+
+
+def render_result(tables: list[VerifiedTable], trace: list[dict]) -> dict:
+    return {
+        "tables": [table_json(table) for table in tables],
+        "html": document_html(tables),
+        "trace": [*trace, {"step": "render", "formats": ["json", "html"]}],
+    }

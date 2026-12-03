@@ -10,7 +10,7 @@ from fastapi.responses import HTMLResponse
 
 from extract import ExtractionError
 from pipeline import MAX_PDF_BYTES, process_pdf
-from render import document_html, table_json
+from render import render_result
 
 
 app = FastAPI(title="Verified Treasury Tables")
@@ -38,21 +38,17 @@ def lookup(result_id: str) -> Result:
 @app.post("/tables", status_code=201)
 def upload(file: UploadFile = File(...)) -> dict:
     pdf = file.file.read(MAX_PDF_BYTES + 1)
-    if len(pdf) > MAX_PDF_BYTES:
-        raise HTTPException(413, "The PDF exceeds the 10 MiB limit")
     try:
         tables, trace = process_pdf(pdf)
     except ExtractionError as exc:
-        raise HTTPException(422, str(exc)) from exc
-    payload = [table_json(table) for table in tables]
-    html = document_html(tables)
-    trace.append({"step": "render", "formats": ["json", "html"]})
+        raise HTTPException(413 if exc.code == "pdf_too_large" else 422, detail=exc.detail()) from exc
+    payload = render_result(tables, trace)
     result_id = str(uuid4())
     with results_lock:
-        results[result_id] = Result(html, trace)
+        results[result_id] = Result(payload["html"], payload["trace"])
         if len(results) > MAX_RESULTS:
             results.popitem(last=False)
-    return {"id": result_id, "tables": payload, "html_path": f"/tables/{result_id}.html",
+    return {**payload, "id": result_id, "html_path": f"/tables/{result_id}.html",
             "trace_path": f"/trace/{result_id}"}
 
 

@@ -8,7 +8,7 @@ from mcp.server.fastmcp import FastMCP
 from pydantic import BaseModel, Field
 
 from pipeline import MAX_PDF_BYTES, process_pdf
-from render import table_json
+from render import render_result
 
 
 mcp = FastMCP("Verified Treasury Tables")
@@ -17,6 +17,7 @@ MAX_BASE64_LENGTH = 4 * ((MAX_PDF_BYTES + 2) // 3)
 
 class VerifiedTableResponse(BaseModel):
     tables: list[dict[str, Any]]
+    html: str
     trace: list[dict[str, Any]]
 
 
@@ -28,9 +29,7 @@ def verified_table(pdf_base64: Annotated[str, Field(max_length=MAX_BASE64_LENGTH
     except (ValueError, Error) as exc:
         raise ValueError("Expected a base64-encoded PDF") from exc
     tables, trace = process_pdf(pdf)
-    payload = [table_json(table) for table in tables]
-    trace.append({"step": "render", "formats": ["json"]})
-    return VerifiedTableResponse(tables=payload, trace=trace)
+    return VerifiedTableResponse(**render_result(tables, trace))
 
 
 if __name__ == "__main__":

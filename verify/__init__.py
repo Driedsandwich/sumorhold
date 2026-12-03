@@ -1,7 +1,7 @@
 """Deterministic PDF-local checks. Ground truth is loaded only by eval/run.py."""
 
-from collections import defaultdict
-from dataclasses import dataclass, field
+from collections import Counter, defaultdict
+from dataclasses import dataclass, field, replace
 from decimal import Decimal
 import re
 
@@ -12,6 +12,7 @@ from structure import StructuredTable
 NUMBER = re.compile(r"[+-]?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?", re.ASCII)
 SUFFIX = re.compile(r"\s*(\*+|[†‡¹²³⁰⁴⁵⁶⁷⁸⁹]+|\[\d+\]|\(\d+\))$")
 DASHES = {"-", "–", "—", "−"}
+CELL_STATUSES = ("arithmetic_checked", "read_unchecked", "held")
 
 
 @dataclass(frozen=True)
@@ -45,15 +46,24 @@ def parse_number(raw: str) -> Parsed:
     return Parsed("number", -value if negative else value, footnote)
 
 
+@dataclass(frozen=True)
+class ArithmeticCheck:
+    target: tuple[int, int]
+    description: str
+
+
 @dataclass
 class Cell:
     candidate: CandidateCell
     parsed: Parsed
     reasons: list[str] = field(default_factory=list)
+    arithmetic_checks: list[ArithmeticCheck] = field(default_factory=list)
 
     @property
     def status(self) -> str:
-        return "held" if self.reasons else "checked"
+        if self.reasons:
+            return "held"
+        return "arithmetic_checked" if self.arithmetic_checks else "read_unchecked"
 
 
 @dataclass
@@ -70,6 +80,11 @@ class VerifiedTable:
     arithmetic: Audit
     threshold: Decimal | None
     rounding: bool
+
+    @property
+    def status_counts(self) -> dict[str, int]:
+        counts = Counter(cell.status for cell in self.cells.values())
+        return {status: counts[status] for status in CELL_STATUSES}
 
 
 def normalize_label(label: str) -> str:
@@ -140,6 +155,17 @@ def check_equation(
         )
     else:
         table.arithmetic.passed += 1
+        check = ArithmeticCheck(target, description)
+        for key in dict.fromkeys((target, *(key for key, _ in terms))):
+            table.cells[key].arithmetic_checks.append(check)
+
+
+def parse_candidate(candidate: CandidateCell) -> Parsed:
+    if evidence := candidate.raised_footnote:
+        parsed = parse_number(evidence.amount.text)
+        if parsed.kind != "invalid":
+            return replace(parsed, footnote=evidence.marker.text.strip())
+    return parse_number(candidate.raw)
 
 
 def verify_table(structured: StructuredTable) -> VerifiedTable:
@@ -152,7 +178,7 @@ def verify_table(structured: StructuredTable) -> VerifiedTable:
         if not row.has_cells:
             continue
         for col, candidate in enumerate(structured.grid.rows[row.index].cells):
-            parsed = parse_number(candidate.raw)
+            parsed = parse_candidate(candidate)
             cell = cells[row.index, col] = Cell(candidate, parsed)
             if structured.unit is None:
                 cell.reasons.append("Missing, conflicting, or unsupported unit declaration")
