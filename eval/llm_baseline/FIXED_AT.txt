@@ -1,0 +1,3 @@
+Fixed 2026-12-03 16:26 JST, before the results were read.
+Model: Sonnet, run through a command-line agent with the Read tool only, in an empty folder holding only the table pages of the PDF; once per month. Prompt: prompt.txt.
+Scoring: cells whose value and both heading paths match, divided by cells with an API value. Cells the pipeline holds count as misses (same as the main evaluation). Empty or missing LLM cells count as misses.

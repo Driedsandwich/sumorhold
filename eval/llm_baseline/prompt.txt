@@ -1,0 +1,9 @@
+Read the PDF file mts_tables.pdf in the current folder. It holds pages of a U.S. Monthly Treasury Statement that contain "Table 1" and "Table 4". Extract both tables completely, so that every printed number is tied to its full row headings and full column headings.
+
+Return JSON only, in this shape:
+{"tables":[{"number":1,"column_header_paths":[["<top heading>","<lower heading>"], ...],"rows":[{"row_header_path":["<outer group>","<inner group>","<row label>"],"values":["<printed value>", ...]}, ...]}, {"number":4, ...}]}
+
+Rules:
+- column_header_paths: one entry per value column (not the row-label column), left to right; each entry lists every heading above that column from top to bottom.
+- rows: every row in printed order, including heading-only rows; row_header_path lists every row heading that the row belongs to, from the outermost to the row's own label, as printed.
+- values: one string per value column, copied exactly as printed (keep commas, parentheses, dashes and symbols); use "" for a blank cell.
