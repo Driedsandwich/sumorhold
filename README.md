@@ -81,7 +81,7 @@ Cell states below count all pipeline output, including cells with no API amount.
 | 2025-08 | 471 | 18 | 0 |
 | 2024-07 | 468 | 18 | 0 |
 
-The 18 unchecked cells recur in Table 4 under Individual Income Taxes, in the Withheld, Presidential Election Campaign Fund, and Other rows and the Refunds and Receipts columns for each period. They are outside the printed arithmetic the pipeline checks.
+The 18 `read_unchecked` cells are the same positions every month: Table 4, Individual Income Taxes, the Withheld, Presidential Election Campaign Fund, and Other rows, in the Refunds and Receipts columns of each period. Nothing is printed there (the JSON marks them `kind: "blank"`, and the Treasury API has no value for them either); those rows print only Gross Receipts. Every printed entry in Tables 1 and 4 of these 6 months, including `(**)` and `--` marks, took part in a printed total or difference that held.
 
 ## Comparison with a one-shot LLM
 
