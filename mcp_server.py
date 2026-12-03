@@ -3,26 +3,37 @@
 from base64 import b64decode
 from binascii import Error
 from collections import OrderedDict
+from dataclasses import dataclass
 from pathlib import Path
 from threading import Lock
 from typing import Annotated, Any
 from uuid import uuid4
 
-from mcp.server.fastmcp import FastMCP
+from mcp.server.fastmcp import FastMCP, Image
+from mcp.types import CallToolResult
 from pydantic import BaseModel, Field
 
 from agent import find_cells as search_cells, get_cell as lookup_cell, summary
 from app_info import TOOL_NAME
 from extract import ExtractionError
-from pipeline import MAX_PDF_BYTES, process_pdf
+from pipeline import MAX_PDF_BYTES, PDF_LOCK, process_pdf
 from render import render_result
+from source import render_cell_png
 from verify import VerifiedTable
 
 
 mcp = FastMCP(TOOL_NAME)
 MAX_BASE64_LENGTH = 4 * ((MAX_PDF_BYTES + 2) // 3)
 MAX_STATEMENTS = 8
-statements: OrderedDict[str, list[VerifiedTable]] = OrderedDict()
+
+
+@dataclass(frozen=True)
+class LoadedStatement:
+    pdf: bytes
+    tables: list[VerifiedTable]
+
+
+statements: OrderedDict[str, LoadedStatement] = OrderedDict()
 statements_lock = Lock()
 
 
@@ -62,13 +73,13 @@ def load_statement_file(path: str) -> dict[str, Any]:
         return {"error": exc.detail()}
     statement_id = str(uuid4())
     with statements_lock:
-        statements[statement_id] = tables
+        statements[statement_id] = LoadedStatement(pdf, tables)
         if len(statements) > MAX_STATEMENTS:
             statements.popitem(last=False)
     return {"statement_id": statement_id, "summary": summary(tables)}
 
 
-def _statement(statement_id: str) -> list[VerifiedTable] | None:
+def _statement(statement_id: str) -> LoadedStatement | None:
     with statements_lock:
         return statements.get(statement_id)
 
@@ -80,20 +91,34 @@ def _missing_statement() -> dict:
 @mcp.tool(structured_output=True)
 def get_cell(statement_id: str, table: int, row_path: list[str], column_path: list[str]) -> dict[str, Any]:
     """Read one cell by its exact row and column header paths from the statement summary."""
-    tables = _statement(statement_id)
-    if tables is None:
+    statement = _statement(statement_id)
+    if statement is None:
         return _missing_statement()
-    result = lookup_cell(tables, table, row_path, column_path)
+    result = lookup_cell(statement.tables, table, row_path, column_path)
     return {"error": result} if "code" in result else result
 
 
 @mcp.tool(structured_output=True)
 def find_cells(statement_id: str, query: str) -> dict[str, Any]:
     """Find up to ten cells whose combined heading paths contain all query words."""
-    tables = _statement(statement_id)
-    if tables is None:
+    statement = _statement(statement_id)
+    if statement is None:
         return _missing_statement()
-    return {"cells": search_cells(tables, query)}
+    return {"cells": search_cells(statement.tables, query)}
+
+
+@mcp.tool()
+def get_source_image(statement_id: str, page: int, bbox: list[float]) -> CallToolResult:
+    """Return a PNG of the highlighted cell with 36 points of surrounding page."""
+    statement = _statement(statement_id)
+    if statement is None:
+        return CallToolResult(content=[], structuredContent=_missing_statement())
+    try:
+        with PDF_LOCK:
+            png = render_cell_png(statement.pdf, page, bbox)
+    except ExtractionError as exc:
+        return CallToolResult(content=[], structuredContent={"error": exc.detail()})
+    return CallToolResult(content=[Image(data=png, format="png").to_image_content()])
 
 
 if __name__ == "__main__":

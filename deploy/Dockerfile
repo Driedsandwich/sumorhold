@@ -10,6 +10,7 @@ COPY agent ./agent
 COPY api ./api
 COPY extract ./extract
 COPY render ./render
+COPY source ./source
 COPY structure ./structure
 COPY verify ./verify
 COPY app_info.py pipeline.py mcp_server.py ./

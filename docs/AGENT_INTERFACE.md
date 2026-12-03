@@ -10,6 +10,7 @@ and send both paths to retrieve a single cell and its PDF evidence.
 | --- | --- | --- |
 | `load_statement_file` | `path` (string) | `statement_id` and a `summary` array |
 | `get_cell` | `statement_id` (string), `table` (integer), `row_path` and `column_path` (arrays of strings) | A single cell with its provenance and passed arithmetic checks |
+| `get_source_image` | `statement_id` (string), `page` (one-based integer), `bbox` (array of four numbers) | One `image/png` content item showing the highlighted cell and its surroundings |
 | `find_cells` | `statement_id` (string), `query` (string) | A `cells` array of up to ten matches |
 | `verified_table` | `pdf_base64` (string) | The original complete tables, HTML, and trace |
 
@@ -164,8 +165,32 @@ With that `statement_id`, `get_cell` for table `1`, row
 }
 ```
 
-Using only `["November"]` for the row with the same table and column returned
-this refusal. The excerpt shows the first two candidates.
+In a separate run, `get_cell` for Table 1, row `["FY 2025", "November"]`
+and column `["Receipts"]` provided the page and box for this `get_source_image`
+call. Use the ID from your own `load_statement_file` call.
+
+```json
+{
+  "statement_id": "4b1e4519-54bb-4361-964c-5262bcc49be9",
+  "page": 5,
+  "bbox": [
+    300.8980712890625,
+    284.6039123535156,
+    326.1960754394531,
+    294.2218933105469
+  ]
+}
+```
+
+The response contained one content item with `type` set to `image` and
+`mimeType` set to `image/png`. Its decoded `data` measured 196 × 164 pixels
+and began with the bytes `89 50 4e 47 0d 0a 1a 0a` in hex. The crop uses
+scale 2 (144 dpi) and includes up to 36 PDF points of margin on each side,
+clipped at the page edges.
+
+Using only `["November"]` for the row with Table 1 and
+`["Deficit/Surplus (-)"]` returned this refusal. The excerpt shows the first
+two candidates.
 
 ```json
 {
@@ -228,16 +253,18 @@ Run `uvicorn api.main:app` with the repository requirements installed.
 | Method and path | Query parameters | Success |
 | --- | --- | --- |
 | `GET /statements/{yyyymm}/summary` | None | 200 with a `summary` array |
-| `GET /statements/{yyyymm}/cell` | `table` (integer), repeated `row_path` and `column_path` (strings) | 200 with the cell object |
+| `GET /statements/{yyyymm}/cell` | `table` (integer), repeated `row_path` and `column_path` (strings) | 200 with the cell object and its relative `source_image` URL |
 | `GET /statements/{yyyymm}/find` | `q` (string) | 200 with a `cells` array of up to ten matches |
+| `GET /statements/{yyyymm}/page/{n}.png` | Optional `bbox` (four comma-separated numbers) and `scale` (1.0 through 3.0, default 2.0) | 200 with a full-page `image/png`, highlighted when `bbox` is supplied |
+| `POST /tables` | Optional `include_pages=1` | 201 with the processed tables, HTML, and trace, plus `source_pages` when requested |
 
 Use one query parameter per header level, ordered from the outermost heading
 to the innermost. Values are URL-encoded by the HTTP client.
 
 The month must be six ASCII digits, from `201501` through the server's current
-calendar month, inclusive. The three routes share an in-memory cache of four
-months of processed tables per server process. The server fetches and processes
-the PDF when the month is absent from the cache. A fifth successful load evicts
+calendar month, inclusive. The four monthly routes share an in-memory cache of
+four months of PDFs and processed tables per server process. The server fetches
+and processes the PDF when the month is absent from the cache. A fifth successful load evicts
 the month inserted earliest, and lookups leave that order intact. Failed
 downloads and rejected PDFs are fetched again on a later request. For a given
 PDF the returned results are deterministic with or without a cache entry. The
@@ -247,12 +274,25 @@ only upstream address is derived from the validated month.
 https://fiscaldata.treasury.gov/static-data/published-reports/mts/MonthlyTreasuryStatement_{yyyymm}.pdf
 ```
 
-Requests use a 20-second HTTPX timeout and a 10 MiB PDF limit. Extra query
-parameters are rejected. An upstream redirect returns `upstream_error`.
+Monthly requests use a 20-second HTTPX timeout and a 10 MiB PDF limit. The
+monthly routes reject extra query parameters. An upstream redirect returns
+`upstream_error`.
 Each process permits ten actual upstream fetch attempts per rolling 60 seconds
-across all three routes, including attempts that fail. Cache hits use no fetch
-quota. A request that needs a fetch after the quota is used receives a 429
+across all four monthly routes, including attempts that fail. Cache hits use no
+fetch quota. A request that needs a fetch after the quota is used receives a 429
 response with `Retry-After` in seconds.
+
+The page path uses a one-based page number `n`. The `source_image` URL from
+`/cell` already contains the cell's page and box. The PNG follows the PDF's
+viewing rotation. At the default scale of 2, one PDF point spans two pixels
+(144 dpi).
+
+For uploads, send the PDF in the multipart `file` field, up to 10 MiB. Add the
+`include_pages=1` query parameter to receive `source_pages`. It contains one
+entry per distinct page containing Table 1 or Table 4, in page order. Each entry
+has `page`, `width_pt`, `height_pt`, and `png_base64`. The dimensions are in
+PDF points in viewing orientation. Each image shows the whole page at scale 1.5
+(108 dpi).
 
 ### HTTP examples
 
@@ -285,8 +325,8 @@ shows the table numbers, page numbers, and status counts.
 ```
 
 `GET /statements/202508/cell?table=1&row_path=FY+2025&row_path=August&column_path=Receipts`
-returned 200 using the official PDF. This excerpt omits the `arithmetic_checks`
-array.
+returned 200 when HTTPX served the August 2025 fixture. This excerpt omits the
+`arithmetic_checks` array.
 
 ```json
 {
@@ -309,9 +349,23 @@ array.
     328.19647216796875,
     341.5841979980469
   ],
-  "reasons": []
+  "reasons": [],
+  "source_image": "/statements/202508/page/5.png?bbox=302.8984680175781,332.0292053222656,328.19647216796875,341.5841979980469"
 }
 ```
+
+Sending a GET to that `source_image` URL returned 200 with
+`Content-Type: image/png`. The highlighted page measured 1224 × 1584 pixels
+and began with the bytes `89 50 4e 47 0d 0a 1a 0a` in hex.
+
+`POST /tables?include_pages=1` with `data/mts_202411.pdf` in the `file` field
+returned 201 with the following `source_pages` entries. The table shows
+measurements and leading bytes from each decoded `png_base64` field.
+
+| `page` | `width_pt` | `height_pt` | Decoded PNG size (pixels) | First eight bytes (hex) |
+| ---: | ---: | ---: | --- | --- |
+| 5 | 612.0 | 792.0 | 918 × 1188 | `89 50 4e 47 0d 0a 1a 0a` |
+| 10 | 612.0 | 792.0 | 918 × 1188 | `89 50 4e 47 0d 0a 1a 0a` |
 
 `GET /statements/202411/find?q=this+month+withheld+refunds` returned 200 when
 HTTPX served the November 2024 fixture. Its body matched the MCP `find_cells`
@@ -341,13 +395,16 @@ identifies the selected cell and each peer as either the printed result
 
 MCP tool refusals appear under `error` in `structuredContent`. HTTP service
 refusals appear under `detail` with the indicated status. Both have a
-`code` and `message`. PDF rejections also carry `missing_tables`, and
-`no_exact_match` carries `candidates`.
+`code` and `message`. PDF and source-image rejections also carry
+`missing_tables`, and `no_exact_match` carries `candidates`.
 
 | Code | HTTP status | Meaning |
 | --- | --- | --- |
 | `invalid_month` | 400 | The month has invalid syntax or is outside the allowed range. |
+| `invalid_bbox` | 400 | The box must have four finite numbers, positive width and height, and lie within the unrotated page. |
+| `invalid_scale` | 400 | Scale must be a number from 1.0 through 3.0, inclusive. |
 | `no_exact_match` | 404 | The table and paths failed to identify a unique cell. |
+| `page_not_found` | 404 | The page number is outside the PDF. |
 | `statement_not_found` | 404 | Treasury returned HTTP 404 for the month. |
 | `pdf_too_large` | 413 | The PDF exceeds 10 MiB. |
 | `invalid_pdf` | 422 | The PDF could not be opened or its format was invalid. |

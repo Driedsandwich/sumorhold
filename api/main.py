@@ -1,25 +1,28 @@
 """Inspect uploaded MTS PDFs or look up cells in the official monthly statements."""
 
 import re
+from base64 import b64encode
 from collections import OrderedDict, deque
 from dataclasses import dataclass
 from datetime import date
 from math import ceil
 from threading import Condition, Lock
 from time import monotonic
-from typing import Annotated
+from typing import Annotated, Literal
+from urllib.parse import urlencode
 from uuid import uuid4
 
 import httpx
 from fastapi import FastAPI, File, HTTPException, Query, UploadFile
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, Response
 from pydantic import BaseModel, ConfigDict
 
 from agent import find_cells, get_cell, summary
 from app_info import TOOL_NAME
 from extract import ExtractionError
-from pipeline import MAX_PDF_BYTES, process_pdf
+from pipeline import MAX_PDF_BYTES, PDF_LOCK, process_pdf
 from render import render_result
+from source import SourceError, render_page_png, render_pages
 from verify import VerifiedTable
 
 
@@ -32,7 +35,15 @@ FETCH_WINDOW = 60
 fetch_times: deque[float] = deque()
 fetch_lock = Lock()
 MAX_CACHED_MONTHS = 4
-monthly_cache: OrderedDict[str, list[VerifiedTable]] = OrderedDict()
+
+
+@dataclass(frozen=True)
+class MonthlyStatement:
+    pdf: bytes
+    tables: list[VerifiedTable]
+
+
+monthly_cache: OrderedDict[str, MonthlyStatement] = OrderedDict()
 monthly_loading: set[str] = set()
 monthly_condition = Condition()
 
@@ -56,13 +67,22 @@ def lookup(result_id: str) -> Result:
 
 
 @app.post("/tables", status_code=201)
-def upload(file: UploadFile = File(...)) -> dict:
+def upload(file: UploadFile = File(...), include_pages: Literal["1"] | None = None) -> dict:
     pdf = file.file.read(MAX_PDF_BYTES + 1)
     try:
         tables, trace = process_pdf(pdf)
+        payload = render_result(tables, trace)
+        if include_pages == "1":
+            pages = sorted({table.structured.grid.page for table in tables})
+            with PDF_LOCK:
+                images = render_pages(pdf, pages, scale=1.5)
+            payload["source_pages"] = [
+                {"page": image.page, "width_pt": image.width_pt, "height_pt": image.height_pt,
+                 "png_base64": b64encode(image.png).decode("ascii")}
+                for image in images
+            ]
     except ExtractionError as exc:
         raise HTTPException(413 if exc.code == "pdf_too_large" else 422, detail=exc.detail()) from exc
-    payload = render_result(tables, trace)
     result_id = str(uuid4())
     with results_lock:
         results[result_id] = Result(payload["html"], payload["trace"])
@@ -94,6 +114,11 @@ class CellQuery(SummaryQuery):
 
 class FindQuery(SummaryQuery):
     q: str
+
+
+class PageQuery(SummaryQuery):
+    bbox: str | None = None
+    scale: str = "2"
 
 
 def _reserve_fetch() -> None:
@@ -137,7 +162,7 @@ def _download_statement(yyyymm: str) -> bytearray:
     return pdf
 
 
-def _monthly_tables(yyyymm: str) -> list[VerifiedTable]:
+def _monthly_statement(yyyymm: str) -> MonthlyStatement:
     today = date.today()
     current_month = f"{today.year:04d}{today.month:02d}"
     if not re.fullmatch(r"[0-9]{4}(?:0[1-9]|1[0-2])", yyyymm) or not "201501" <= yyyymm <= current_month:
@@ -152,12 +177,14 @@ def _monthly_tables(yyyymm: str) -> list[VerifiedTable]:
         monthly_loading.add(yyyymm)
 
     try:
-        tables, _ = process_pdf(bytes(_download_statement(yyyymm)))
+        pdf = bytes(_download_statement(yyyymm))
+        tables, _ = process_pdf(pdf)
+        statement = MonthlyStatement(pdf, tables)
         with monthly_condition:
-            monthly_cache[yyyymm] = tables
+            monthly_cache[yyyymm] = statement
             if len(monthly_cache) > MAX_CACHED_MONTHS:
                 monthly_cache.popitem(last=False)
-        return tables
+        return statement
     except ExtractionError as exc:
         raise HTTPException(413 if exc.code == "pdf_too_large" else 422, detail=exc.detail()) from exc
     finally:
@@ -168,17 +195,39 @@ def _monthly_tables(yyyymm: str) -> list[VerifiedTable]:
 
 @app.get("/statements/{yyyymm}/summary")
 def statement_summary(yyyymm: str, query: Annotated[SummaryQuery, Query()]) -> dict:
-    return {"summary": summary(_monthly_tables(yyyymm))}
+    return {"summary": summary(_monthly_statement(yyyymm).tables)}
 
 
 @app.get("/statements/{yyyymm}/cell")
 def statement_cell(yyyymm: str, query: Annotated[CellQuery, Query()]) -> dict:
-    result = get_cell(_monthly_tables(yyyymm), query.table, query.row_path, query.column_path)
+    result = get_cell(_monthly_statement(yyyymm).tables, query.table, query.row_path, query.column_path)
     if "code" in result:
         raise HTTPException(404, detail=result)
+    bbox = urlencode({"bbox": ",".join(map(str, result["bbox"]))}, safe=",")
+    result["source_image"] = f"/statements/{yyyymm}/page/{result['page']}.png?{bbox}"
     return result
 
 
 @app.get("/statements/{yyyymm}/find")
 def statement_find(yyyymm: str, query: Annotated[FindQuery, Query()]) -> dict:
-    return {"cells": find_cells(_monthly_tables(yyyymm), query.q)}
+    return {"cells": find_cells(_monthly_statement(yyyymm).tables, query.q)}
+
+
+@app.get("/statements/{yyyymm}/page/{n}.png", response_class=Response,
+         responses={200: {"content": {"image/png": {}}}})
+def statement_page(yyyymm: str, n: int, query: Annotated[PageQuery, Query()]) -> Response:
+    statement = _monthly_statement(yyyymm)
+    try:
+        try:
+            scale = float(query.scale)
+        except ValueError as exc:
+            raise SourceError("Scale must be a number from 1.0 through 3.0.", code="invalid_scale") from exc
+        try:
+            bbox = None if query.bbox is None else [float(point) for point in query.bbox.split(",")]
+        except ValueError as exc:
+            raise SourceError("BBox must contain four numbers.", code="invalid_bbox") from exc
+        with PDF_LOCK:
+            png = render_page_png(statement.pdf, n, scale, bbox)
+    except SourceError as exc:
+        raise HTTPException(404 if exc.code == "page_not_found" else 400, detail=exc.detail()) from exc
+    return Response(content=png, media_type="image/png")

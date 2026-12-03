@@ -1,16 +1,22 @@
 import asyncio
-from base64 import b64encode
+from base64 import b64decode, b64encode
 from html.parser import HTMLParser
 from pathlib import Path
 import sys
+from uuid import UUID
 
 import httpx
 import pymupdf
 import pytest
+from fastapi.encoders import jsonable_encoder
+from fastapi.responses import JSONResponse
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
 
+from api import main
 from api.main import app, results, results_lock
+from pipeline import MAX_PDF_BYTES, process_pdf
+from render import render_result
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -33,6 +39,54 @@ class TableMarkup(HTMLParser):
             self.cells.append(attrs)
         if tag == "th":
             self.scopes.add(attrs["scope"])
+
+
+def test_http_upload_source_pages_are_opt_in(monkeypatch):
+    pdf = PDF.read_bytes()
+    result_id = str(UUID(int=0))
+    monkeypatch.setattr(main, "uuid4", lambda: UUID(int=0))
+    monkeypatch.setattr(main, "results", main.OrderedDict())
+    legacy = {
+        **render_result(*process_pdf(pdf)),
+        "id": result_id,
+        "html_path": f"/tables/{result_id}.html",
+        "trace_path": f"/trace/{result_id}",
+    }
+
+    async def check():
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://testserver") as client:
+            file = {"file": (PDF.name, pdf, "application/pdf")}
+            plain = await client.post("/tables", files=file)
+            assert plain.status_code == 201
+            assert plain.content == JSONResponse(jsonable_encoder(legacy)).body
+            marked = await client.post("/tables?include_pages=1", files=file)
+            assert marked.status_code == 201
+            body = marked.json()
+            source_pages = body.pop("source_pages")
+            assert body == plain.json()
+            assert [entry["page"] for entry in source_pages] == [5, 10]
+            with pymupdf.open(stream=pdf, filetype="pdf") as document:
+                for entry in source_pages:
+                    rect = document[entry["page"] - 1].rect
+                    assert (entry["width_pt"], entry["height_pt"]) == (rect.width, rect.height)
+                    pixmap = pymupdf.Pixmap(b64decode(entry["png_base64"], validate=True))
+                    expected = (rect * pymupdf.Matrix(1.5, 1.5)).irect
+                    assert (pixmap.width, pixmap.height) == (expected.width, expected.height)
+                    assert (pixmap.xres, pixmap.yres) == (108, 108)
+
+    asyncio.run(check())
+
+
+def test_http_upload_rejects_pdf_larger_than_10_mib():
+    pdf = PDF.read_bytes().ljust(MAX_PDF_BYTES + 1, b" ")
+
+    async def check():
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://testserver") as client:
+            response = await client.post("/tables", files={"file": (PDF.name, pdf, "application/pdf")})
+            assert response.status_code == 413
+            assert response.json()["detail"]["code"] == "pdf_too_large"
+
+    asyncio.run(check())
 
 
 def test_http_upload_html_and_trace():

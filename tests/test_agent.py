@@ -1,12 +1,15 @@
 import asyncio
+from base64 import b64decode
 from contextlib import contextmanager
 from pathlib import Path
 import sys
 
 import httpx
+import pymupdf
 import pytest
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
+from mcp.types import ImageContent
 
 from agent import find_cells, get_cell, summary
 from api import main
@@ -327,3 +330,104 @@ def test_http_fetch_limit_and_retry_after(monkeypatch, mock_upstream, pdf):
 
     asyncio.run(check())
     assert len(calls) == 11
+
+
+def test_http_source_page_from_cell(mock_upstream, pdf, tables):
+    calls = mock_upstream(lambda _: httpx.Response(200, content=pdf))
+
+    async def check():
+        async with asgi_client() as client:
+            plain = await client.get(MONTH + "/page/5.png", params={"scale": 1})
+            assert plain.status_code == 200 and plain.headers["content-type"] == "image/png"
+            pixmap = pymupdf.Pixmap(plain.content)
+            assert (pixmap.width, pixmap.height) == (612, 792)
+
+            cell = (await client.get(MONTH + "/cell", params=CELL_PARAMS)).json()
+            link = cell.pop("source_image")
+            expected = get_cell(tables, 1, ROW, COLUMN)
+            assert cell == {**expected, "bbox": list(expected["bbox"])}
+            assert link.startswith(MONTH + "/page/5.png?bbox=")
+            marked = await client.get(link)
+            assert marked.status_code == 200 and marked.headers["content-type"] == "image/png"
+            pixmap = pymupdf.Pixmap(marked.content)
+            assert (pixmap.width, pixmap.height) == (1224, 1584)
+            x0, y0, x1, y1 = cell["bbox"]
+            red, green, blue = pixmap.pixel(int(x0 + x1), int(y0 + y1))
+            assert red > green > blue
+
+    asyncio.run(check())
+    assert len(calls) == 1
+
+
+def test_http_source_page_refusals(mock_upstream, pdf):
+    calls = mock_upstream(lambda _: httpx.Response(200, content=pdf))
+
+    async def check():
+        async with asgi_client() as client:
+            for path, params, status, code in (
+                ("/statements/202413/page/5.png", {}, 400, "invalid_month"),
+                (MONTH + "/page/0.png", {}, 404, "page_not_found"),
+                (MONTH + "/page/5.png", {"bbox": "1,2,3"}, 400, "invalid_bbox"),
+                (MONTH + "/page/5.png", {"bbox": "1,2,3,x"}, 400, "invalid_bbox"),
+                (MONTH + "/page/5.png", {"bbox": "1,2,613,4"}, 400, "invalid_bbox"),
+                (MONTH + "/page/5.png", {"scale": "wide"}, 400, "invalid_scale"),
+                (MONTH + "/page/5.png", {"scale": "3.1"}, 400, "invalid_scale"),
+            ):
+                response = await client.get(path, params=params)
+                assert response.status_code == status
+                assert response.json()["detail"]["code"] == code
+
+    asyncio.run(check())
+    assert len(calls) == 1
+
+
+def test_http_source_page_shares_fetch_limit(monkeypatch, mock_upstream, pdf):
+    def handler(request):
+        if str(request.url) == OFFICIAL_URL.format(month="202411"):
+            return httpx.Response(200, content=pdf)
+        return httpx.Response(404)
+
+    calls = mock_upstream(handler, ("202411", "202410"))
+    monkeypatch.setattr(main, "monotonic", lambda: 100.0)
+    uncached = "/statements/202410"
+
+    async def check():
+        async with asgi_client() as client:
+            assert (await client.get(MONTH + "/summary")).status_code == 200
+            for _ in range(9):
+                assert (await client.get(uncached + "/page/5.png")).status_code == 404
+            for endpoint in ("/page/5.png", "/summary"):
+                blocked = await client.get(uncached + endpoint)
+                assert blocked.status_code == 429 and blocked.headers["Retry-After"] == "60"
+                assert blocked.json()["detail"]["code"] == "rate_limited"
+            assert (await client.get(MONTH + "/page/5.png")).status_code == 200
+
+    asyncio.run(check())
+    assert len(calls) == 10
+
+
+def test_mcp_source_image_over_stdio():
+    async def check():
+        params = StdioServerParameters(command=sys.executable, args=[str(ROOT / "mcp_server.py")])
+        async with stdio_client(params) as (receive, send):
+            async with ClientSession(receive, send) as session:
+                await session.initialize()
+                assert "get_source_image" in {tool.name for tool in (await session.list_tools()).tools}
+                loaded = await session.call_tool("load_statement_file", {"path": str(PDF)})
+                handle = {"statement_id": loaded.structuredContent["statement_id"]}
+                # The image uses the PDF loaded earlier, identified by its handle.
+                cell = await session.call_tool("get_cell", {**handle, **CELL_PARAMS})
+                page, bbox = (cell.structuredContent[key] for key in ("page", "bbox"))
+                args = {**handle, "page": page, "bbox": bbox}
+                result = await session.call_tool("get_source_image", args)
+                assert not result.isError and result.structuredContent is None
+                (image,) = result.content
+                assert isinstance(image, ImageContent) and image.mimeType == "image/png"
+                png = pymupdf.Pixmap(b64decode(image.data, validate=True))
+                x0, y0, x1, y1 = bbox
+                expected = (pymupdf.Rect(x0 - 36, y0 - 36, x1 + 36, y1 + 36) * pymupdf.Matrix(2, 2)).irect
+                assert (png.width, png.height) == (expected.width, expected.height)
+                refusal = await session.call_tool("get_source_image", {**args, "page": 0})
+                assert refusal.structuredContent["error"]["code"] == "page_not_found"
+
+    asyncio.run(check())
