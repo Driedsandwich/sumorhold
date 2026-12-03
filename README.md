@@ -118,7 +118,7 @@ curl -G "{{DEMO_URL}}/statements/202508/cell" \
 
 The cell answer for that request is `344315` (printed `344,315`, millions of U.S. dollars, page 5, `arithmetic_checked`). Typed errors and status codes are listed in [the agent interface notes](docs/AGENT_INTERFACE.md).
 
-**MCP.** In a client that accepts an `mcpServers` configuration, replace the example paths with absolute paths to your virtual environment's Python and the server script. Call `load_statement_file` with a local PDF path, then `get_cell` or `find_cells` with the returned `statement_id`. `verified_table` still returns the whole result (`tables`, `html`, `trace`) from a base64-encoded PDF.
+**MCP.** In a client that accepts an `mcpServers` configuration, replace the example paths with absolute paths to your virtual environment's Python and the server script. Call `load_statement_file` with a local PDF path, then `get_cell` or `find_cells` with the returned `statement_id`. `verified_table` still returns the whole result (`tables`, `html`, `trace`) from a base64-encoded PDF. [A recorded agent run](eval/agent_run/AGENT_RUN_202508.md) shows a general-purpose LLM, given only these tools, answering a fixed question about the 2025-08 statement.
 
 ```json
 {
