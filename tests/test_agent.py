@@ -176,6 +176,68 @@ def asgi_client():
     return httpx.AsyncClient(transport=httpx.ASGITransport(app=main.app), base_url="http://testserver")
 
 
+def test_home_has_supported_scope_and_month_choices():
+    async def check():
+        async with asgi_client() as client:
+            response = await client.get("/")
+            assert response.status_code == 200
+            assert response.headers["content-type"].startswith("text/html")
+            assert "Table 1 and Table 4</strong> only from U.S. Monthly Treasury Statement PDFs." in response.text
+            assert TOOL_NAME in response.text
+            assert 'class="palette-2"' in response.text
+            for month in ("202407", "202411", "202503", "202508", "202606", "202609"):
+                assert f'name="month" type="radio" value="{month}"' in response.text
+            assert 'value="202508" checked' in response.text
+            assert f"last {main.MAX_RESULTS} successful uploads in memory per process" in response.text
+
+    asyncio.run(check())
+
+
+def test_http_monthly_tables_match_upload_and_share_cache(mock_upstream, pdf, monkeypatch):
+    calls = mock_upstream(lambda _: httpx.Response(200, content=pdf))
+    monkeypatch.setattr(main, "results", main.OrderedDict())
+
+    async def check():
+        async with asgi_client() as client:
+            response = await client.get(MONTH + "/tables")
+            assert response.status_code == 200
+            uploaded = await client.post("/tables", files={"file": ("mts.pdf", pdf, "application/pdf")})
+            assert uploaded.status_code == 201
+            assert response.json() == {"tables": uploaded.json()["tables"]}
+            assert (await client.get(MONTH + "/summary")).status_code == 200
+            assert (await client.get("/statements/2024-11/tables")).json()["detail"]["code"] == "invalid_month"
+            extra = await client.get(MONTH + "/tables", params={"url": "https://example.test"})
+            assert extra.status_code == 422 and extra.json()["detail"][0]["type"] == "extra_forbidden"
+
+    asyncio.run(check())
+    assert len(calls) == 1
+
+
+def test_http_monthly_tables_share_limit_and_allow_cache_hits(mock_upstream, pdf, monkeypatch):
+    def handler(request):
+        if str(request.url) == OFFICIAL_URL.format(month="202411"):
+            return httpx.Response(200, content=pdf)
+        return httpx.Response(404)
+
+    calls = mock_upstream(handler, ("202411", "202410"))
+    monkeypatch.setattr(main, "monotonic", lambda: 100.0)
+    uncached = "/statements/202410"
+
+    async def check():
+        async with asgi_client() as client:
+            assert (await client.get(MONTH + "/summary")).status_code == 200
+            assert (await client.get(uncached + "/tables")).status_code == 404
+            for _ in range(main.FETCH_LIMIT - 2):
+                assert (await client.get(uncached + "/summary")).status_code == 404
+            blocked = await client.get(uncached + "/tables")
+            assert blocked.status_code == 429 and blocked.headers["Retry-After"] == "60"
+            assert blocked.json()["detail"]["code"] == "rate_limited"
+            assert (await client.get(MONTH + "/tables")).status_code == 200
+
+    asyncio.run(check())
+    assert len(calls) == main.FETCH_LIMIT
+
+
 def test_month_endpoints(mock_upstream, pdf):
     calls = mock_upstream(lambda _: httpx.Response(200, content=pdf))
 

@@ -253,6 +253,7 @@ Run `uvicorn api.main:app` with the repository requirements installed.
 | Method and path | Query parameters | Success |
 | --- | --- | --- |
 | `GET /statements/{yyyymm}/summary` | None | 200 with a `summary` array |
+| `GET /statements/{yyyymm}/tables` | None | 200 with a `tables` array in the same format as `POST /tables` |
 | `GET /statements/{yyyymm}/cell` | `table` (integer), repeated `row_path` and `column_path` (strings) | 200 with the cell object and its relative `source_image` URL |
 | `GET /statements/{yyyymm}/find` | `q` (string) | 200 with a `cells` array of up to ten matches |
 | `GET /statements/{yyyymm}/page/{n}.png` | Optional `bbox` (four comma-separated numbers) and `scale` (1.0 through 3.0, default 2.0) | 200 with a full-page `image/png`, highlighted when `bbox` is supplied |
@@ -262,7 +263,7 @@ Use one query parameter per header level, ordered from the outermost heading
 to the innermost. Values are URL-encoded by the HTTP client.
 
 The month must be six ASCII digits, from `201501` through the server's current
-calendar month, inclusive. The four monthly routes share an in-memory cache of
+calendar month, inclusive. The five monthly routes share an in-memory cache of
 four months of PDFs and processed tables per server process. The server fetches
 and processes the PDF when the month is absent from the cache. A fifth successful load evicts
 the month inserted earliest, and lookups leave that order intact. Failed
@@ -278,7 +279,7 @@ Monthly requests use a 20-second HTTPX timeout and a 10 MiB PDF limit. The
 monthly routes reject extra query parameters. An upstream redirect returns
 `upstream_error`.
 Each process permits ten actual upstream fetch attempts per rolling 60 seconds
-across all four monthly routes, including attempts that fail. Cache hits use no
+across all five monthly routes, including attempts that fail. Cache hits use no
 fetch quota. A request that needs a fetch after the quota is used receives a 429
 response with `Retry-After` in seconds.
 

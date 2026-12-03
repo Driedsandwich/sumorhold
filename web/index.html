@@ -1,0 +1,1095 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{TOOL_NAME}} · Monthly Treasury Statement</title>
+<style>
+/* PALETTES */
+
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  margin: 0;
+  background: var(--background);
+  color: var(--text);
+  font: 15px/1.45 system-ui, sans-serif;
+}
+h1, h2, h3, p, figure { margin: 0; }
+button, input, select { font: inherit; }
+button, select { cursor: pointer; }
+button:disabled { cursor: default; opacity: .64; }
+button, select, input[type="file"]::file-selector-button { color: var(--text); }
+a { color: var(--focus); text-underline-offset: .2em; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+.mono, code, .printed, .count { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; }
+.muted { color: var(--text-muted); }
+.shell { width: min(100% - 5rem, 90rem); margin-inline: auto; }
+
+.masthead { border-bottom: 1px solid var(--surface-strong); }
+.masthead .shell, .header-tools, .brand {
+  display: flex;
+  align-items: center;
+  gap: .9rem;
+}
+.masthead .shell { justify-content: space-between; min-height: 64px; }
+.brand {
+  color: var(--result);
+  font: 720 1.12rem/1 ui-monospace, "Cascadia Mono", Consolas, monospace;
+  letter-spacing: -.04em;
+}
+.file-input { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.file-input:focus-visible + .file-pick { outline: 2px solid var(--focus); outline-offset: 2px; }
+.file-pick { cursor: pointer; }
+.file-name { font-size: .8rem; color: var(--text-muted); max-width: 14rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.header-tools { font-size: .8rem; }
+.header-tools a { padding-right: .8rem; border-right: 1px solid var(--surface-strong); }
+.header-tools label { color: var(--text-muted); }
+.header-tools select {
+  background: var(--background);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: .27rem 1.35rem .27rem .45rem;
+}
+.workspace { padding-block: 1.85rem 2.7rem; }
+.intro { margin-bottom: 1.35rem; }
+.intro h1 {
+  color: var(--result);
+  font-size: clamp(2.18rem, 3.5vw, 3.3rem);
+  line-height: 1.08;
+  letter-spacing: -.06em;
+  font-weight: 720;
+}
+.intro p { margin-top: .47rem; color: var(--text-muted); font-size: 1rem; }
+.intro strong { color: var(--text); font-weight: 680; }
+
+.intake {
+  display: grid;
+  grid-template-columns: minmax(0, 1.64fr) minmax(0, 1fr);
+  border: 1px solid var(--surface-strong);
+  border-radius: 8px;
+  background: var(--surface);
+}
+.intake form { min-width: 0; padding: 1rem 1.15rem; }
+.intake form + form { border-inline-start: 1px solid var(--surface-strong); }
+.intake h2 { font-size: 1rem; font-weight: 700; }
+.intake p { color: var(--text-muted); font-size: .8rem; margin-top: .3rem; }
+.intake-controls { display: flex; align-items: center; flex-wrap: wrap; gap: .55rem; margin-top: .76rem; }
+.month-options { display: flex; flex-wrap: wrap; gap: .3rem; }
+.month-option { position: relative; }
+.month-option input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.month-option span, .button, input[type="file"]::file-selector-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  padding: .31rem .65rem;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--background);
+  font-size: .8rem;
+  font-weight: 650;
+  white-space: nowrap;
+}
+.month-option span { cursor: pointer; }
+.month-option input:checked + span {
+  background: var(--source-tint);
+  border-color: var(--focus);
+  box-shadow: inset 0 -2px var(--focus);
+}
+.month-option input:focus-visible + span { outline: 2px solid var(--focus); outline-offset: 2px; }
+.button:hover, .month-option:hover span, input[type="file"]::file-selector-button:hover { box-shadow: inset 0 0 0 1px var(--border); }
+.button.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.button.primary:hover { background: var(--result); }
+.button .arrow { margin-inline-start: .5rem; font-size: 1rem; line-height: 1; }
+input[type="file"] { width: min(100%, 15.5rem); font-size: .8rem; }
+input[type="file"]::file-selector-button { margin-inline-end: .6rem; cursor: pointer; }
+.feedback { margin-top: .72rem; font-size: .86rem; }
+.feedback:empty { margin: 0; }
+.sample-note { padding: .65rem .9rem; background: var(--surface); border-radius: 4px; }
+.notice {
+  border-inline-start: 4px solid var(--danger);
+  background: var(--danger-surface);
+  padding: .72rem .95rem;
+  overflow-wrap: anywhere;
+}
+.notice-line { display: flex; gap: .45rem .75rem; flex-wrap: wrap; }
+.notice-line + .notice-line { margin-top: .35rem; }
+.notice code { font-size: .82rem; font-weight: 700; }
+
+.results { margin-top: 1.45rem; }
+.section-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: .25rem 1rem;
+  margin-bottom: .55rem;
+}
+.section-heading h2 { font-size: 1.28rem; font-weight: 710; letter-spacing: -.032em; }
+.result-label { font-size: .83rem; color: var(--text-muted); }
+.tally {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, .9fr);
+  border: 1px solid var(--surface-strong);
+  border-radius: 7px;
+  background: var(--surface);
+}
+.tally-item {
+  position: relative;
+  display: grid;
+  gap: .3rem;
+  justify-items: start;
+  align-content: center;
+  min-width: 0;
+  min-height: 82px;
+  padding: .55rem 1.05rem .65rem;
+  border: 0;
+  border-inline-end: 1px solid var(--surface-strong);
+  background: transparent;
+  text-align: start;
+}
+.tally-item:first-child { border-radius: 6px 0 0 6px; }
+.tally-item:last-child { border: 0; border-radius: 0 6px 6px 0; }
+.tally-item:disabled { opacity: 1; }
+.tally-item:not(:disabled):hover { background: var(--surface-strong); }
+.tally-item[aria-pressed="true"] { box-shadow: inset 0 -3px var(--focus); }
+.tally-item[data-state="arithmetic_checked"] { background: var(--tally-checked); }
+.tally-item[data-state="held"].has-held { background: var(--held-surface); }
+.tally-item .count {
+  color: var(--result);
+  font-size: 2.05rem;
+  font-weight: 650;
+  line-height: .98;
+  letter-spacing: -.07em;
+}
+.operator {
+  position: absolute;
+  inset-inline-start: 0;
+  top: 65%;
+  transform: translate(-50%, -50%);
+  display: grid;
+  place-items: center;
+  width: 1.3rem;
+  height: 1.3rem;
+  border-radius: 50%;
+  background: var(--background);
+  color: var(--text-muted);
+  font: .95rem/1 ui-monospace, monospace;
+  z-index: 1;
+}
+.total-label { font-size: .8rem; font-weight: 690; }
+.held-note {
+  padding: .65rem .85rem;
+  border-inline-start: 4px solid var(--decision-3);
+  background: var(--held-surface);
+  font-size: .85rem;
+  margin-top: .55rem;
+}
+.state {
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+  font-size: .76rem;
+  font-weight: 670;
+  line-height: 1.2;
+}
+.status-tag { border-radius: 4px; padding: .25rem .4rem; }
+.status-tag.checked { background: var(--checked-surface); }
+.status-tag.unchecked { background: var(--unchecked-surface); }
+.status-tag.held { background: var(--held-surface); }
+.state-mark { display: inline-grid; flex: none; place-items: center; width: .82rem; height: .82rem; }
+.checked .state-mark { background: var(--decision-1); color: var(--background); border-radius: 50%; }
+.checked .state-mark::after {
+  content: "";
+  width: .26rem;
+  height: .45rem;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: translateY(-1px) rotate(43deg);
+}
+.unchecked .state-mark { border: 2px solid var(--decision-2); }
+.held .state-mark {
+  background: var(--decision-3);
+  color: var(--background);
+  width: .67rem;
+  height: .67rem;
+  margin-inline: .075rem;
+  transform: rotate(45deg);
+}
+.held .state-mark::after {
+  content: "";
+  width: .42rem;
+  border-top: 2px solid currentColor;
+  transform: rotate(-45deg);
+}
+.zero .state-mark { background: transparent; border: 2px solid var(--text-muted); }
+.zero .state-mark::after { content: none; }
+
+.cell-section { margin-top: 1rem; }
+.cell-section .section-heading { margin-bottom: .48rem; }
+.cell-section .section-heading h3 { font-size: 1.03rem; }
+.cell-section .section-heading p { color: var(--text-muted); font-size: .81rem; }
+.list-scroll {
+  max-height: min(61vh, 43rem);
+  overflow: auto;
+  border: 1px solid var(--surface-strong);
+  border-radius: 6px;
+  scroll-padding-top: 42px;
+}
+.cells { width: 100%; min-width: 45rem; table-layout: fixed; border-spacing: 0; }
+.cells > thead { position: sticky; top: 0; z-index: 2; }
+.cells > thead > tr > th {
+  background: var(--surface);
+  color: var(--text-muted);
+  border-bottom: 1px solid var(--surface-strong);
+  font-size: .76rem;
+  font-weight: 670;
+  text-align: left;
+}
+.cells > :is(thead, tbody) > tr > * { padding: .5rem .75rem; }
+.cells > :is(thead, tbody) > tr > :first-child { padding-left: 1rem; }
+.cells > :is(thead, tbody) > tr > :last-child { padding-right: 1rem; }
+.cells .align-number { text-align: right; }
+.cells .align-table { text-align: center; white-space: nowrap; }
+.cell-row > * { border-bottom: 1px solid var(--surface-strong); }
+.cell-row:last-child > * { border-bottom: 0; }
+.cell-row { font-size: .84rem; }
+.cell-row:hover, .cell-row.is-open { background: var(--surface); cursor: pointer; }
+.cell-row.is-open > :first-child { box-shadow: inset 3px 0 var(--focus); }
+.cell-row.is-open .printed { color: var(--focus); }
+.cell-row th { font-weight: 500; text-align: left; }
+.path-level { color: var(--text-muted); }
+.path-end { color: var(--text); font-weight: 640; }
+.path-separator { margin-inline: .32em; color: var(--text-muted); }
+.row-toggle {
+  display: inline-flex;
+  gap: .55rem;
+  align-items: center;
+  max-width: 100%;
+  text-align: left;
+  border: 0;
+  padding: 0;
+  background: transparent;
+}
+.chevron {
+  width: .45rem;
+  height: .45rem;
+  flex: none;
+  border-right: 1.5px solid var(--text-muted);
+  border-bottom: 1.5px solid var(--text-muted);
+  transform: rotate(-45deg);
+}
+[aria-expanded="true"] .chevron { transform: rotate(45deg) translateY(-.12rem); }
+.printed {
+  color: var(--result);
+  font-weight: 660;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.blank { color: var(--text-muted); font-family: system-ui, sans-serif; font-size: .77rem; font-weight: 450; }
+.cells .empty-row td { padding: 1.15rem 1rem; color: var(--text-muted); font-size: .88rem; }
+
+.cells .detail-row > td {
+  padding: 0;
+  background: var(--surface);
+  border-bottom: 1px solid var(--surface-strong);
+}
+.detail-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: .95rem;
+  padding: .85rem 1rem 1rem;
+}
+.detail-side { display: grid; align-content: start; gap: .75rem; min-width: 0; }
+.detail-card {
+  min-width: 0;
+  border: 1px solid var(--surface-strong);
+  border-radius: 6px;
+  background: var(--background);
+  padding: .8rem .9rem;
+}
+.detail-card h3 { font-size: .9rem; font-weight: 700; }
+.card-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: .5rem;
+  margin-bottom: .58rem;
+}
+.card-meta { font-size: .75rem; color: var(--text-muted); }
+.excerpt-table { width: 100%; border-spacing: 0; table-layout: fixed; font-size: .78rem; }
+.excerpt-table th, .excerpt-table td {
+  padding: .42rem .52rem;
+  border: 1px solid var(--surface-strong);
+  border-right: 0;
+  border-bottom: 0;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.excerpt-table :is(th, td):last-child { border-right: 1px solid var(--surface-strong); }
+.excerpt-table tbody tr:last-child > * { border-bottom: 1px solid var(--surface-strong); }
+.excerpt-table thead th { position: static; background: var(--surface); }
+.excerpt-table th:first-child { width: 35%; }
+.excerpt-table td { text-align: right; vertical-align: top; }
+.excerpt-table td.selected { background: var(--source-tint); box-shadow: inset 0 0 0 2px var(--focus); }
+.checks { margin: 0; padding: 0; list-style: none; }
+.checks > li + li { border-top: 1px solid var(--surface-strong); margin-top: .6rem; padding-top: .6rem; }
+.check-title { display: block; font-size: .8rem; font-weight: 680; }
+.check-peers { margin: .25rem 0 0; padding-inline-start: 1.05rem; font-size: .77rem; }
+.check-peers li + li { margin-top: .2rem; }
+.peer-role { font-size: .72rem; color: var(--text-muted); }
+.check-message { font-size: .8rem; }
+.source-mat { background: var(--surface-strong); border-radius: 4px; padding: .55rem; }
+.paper-view {
+  position: relative;
+  overflow: hidden;
+  background: var(--background);
+  width: 100%;
+}
+.paper-view img { position: absolute; max-width: none; display: block; }
+.pdf-bbox { position: absolute; border: 2px solid var(--focus); }
+.pdf-bbox::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--focus);
+  opacity: var(--source-opacity);
+}
+.palette-1 { --source-opacity: 12%; }
+.palette-2 { --source-opacity: 16%; }
+.palette-3 { --source-opacity: 19%; }
+.source-loading { padding: 1rem .7rem; min-height: 100px; font-size: .8rem; }
+.source-note { font-size: .74rem; color: var(--text-muted); margin-top: .43rem; }
+.source-card .button { min-height: 30px; padding: .22rem .5rem; }
+.source-dialog {
+  max-height: 91vh;
+  width: min(55rem, 95vw);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  color: var(--text);
+  background: var(--surface);
+  padding: 0;
+}
+.source-dialog::backdrop { background: color-mix(in srgb, var(--accent) 64%, transparent); }
+.dialog-bar {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .65rem;
+  padding: .7rem 1rem;
+  border-bottom: 1px solid var(--surface-strong);
+  background: var(--background);
+}
+.dialog-page { padding: .8rem 1rem; }
+.dialog-page .paper-view { margin-inline: auto; max-width: 47rem; }
+
+.footer { border-top: 1px solid var(--surface-strong); background: var(--surface); padding-block: 1rem 1.8rem; }
+.footer summary { cursor: pointer; width: fit-content; font-weight: 680; }
+.agent-grid { display: grid; grid-template-columns: 1.3fr 1fr; gap: 1.25rem; margin-top: .75rem; }
+.agent-grid h3 { font-size: .88rem; margin-bottom: .35rem; }
+.interfaces { list-style: none; padding: 0; margin: 0; }
+.interfaces li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: .5rem;
+  padding: .27rem 0;
+  border-bottom: 1px solid var(--surface-strong);
+  font-size: .78rem;
+  overflow-wrap: anywhere;
+}
+.interfaces .button { min-height: 29px; padding-block: .13rem; }
+#copy-feedback { font-size: .8rem; margin-top: .3rem; }
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+@media (max-width: 1100px) {
+  .shell { width: calc(100% - 3rem); }
+}
+@media (max-width: 760px) {
+  .shell { width: calc(100% - 1.5rem); }
+  .intake, .detail-layout, .agent-grid { grid-template-columns: 1fr; }
+  .intake form + form { border-inline-start: 0; border-top: 1px solid var(--surface-strong); }
+  .tally-item { padding-inline: .59rem; }
+  .tally-item .count { font-size: 1.62rem; }
+  .operator, .header-tools a { display: none; }
+}
+</style>
+</head>
+<body class="palette-2">
+<header class="masthead">
+  <div class="shell">
+    <div class="brand">{{TOOL_NAME}}</div>
+    <div class="header-tools">
+      <a id="agent-jump" href="#agent-interface">Agent interfaces</a>
+      <label for="palette">Palette</label>
+      <select id="palette">
+        <option value="1">1 · Margin ink</option>
+        <option value="2" selected>2 · Tracing thread</option>
+        <option value="3">3 · Verification stamp</option>
+      </select>
+    </div>
+  </div>
+</header>
+<main class="shell workspace">
+  <div class="intro">
+    <h1>Trace numbers to the original statement</h1>
+    <p>This tool reads <strong>Table 1 and Table 4</strong> only from U.S. Monthly Treasury Statement PDFs.</p>
+  </div>
+
+  <section class="intake" aria-label="Choose a statement">
+    <form id="month-form">
+      <h2 id="month-title">Read a Treasury month</h2>
+      <div class="intake-controls">
+        <div class="month-options" role="group" aria-labelledby="month-title">
+          <label class="month-option"><input name="month" type="radio" value="202407"><span class="mono">2024-07</span></label>
+          <label class="month-option"><input name="month" type="radio" value="202411"><span class="mono">2024-11</span></label>
+          <label class="month-option"><input name="month" type="radio" value="202503"><span class="mono">2025-03</span></label>
+          <label class="month-option"><input name="month" type="radio" value="202508" checked><span class="mono">2025-08</span></label>
+          <label class="month-option"><input name="month" type="radio" value="202606"><span class="mono">2026-06</span></label>
+          <label class="month-option"><input name="month" type="radio" value="202609"><span class="mono">2026-09</span></label>
+        </div>
+        <button class="button primary" type="submit">Read month <span class="arrow" aria-hidden="true">→</span></button>
+      </div>
+      <p>Free to read. The server fetches the public Treasury PDF as needed, without a file upload.</p>
+    </form>
+    <form id="upload-form" enctype="multipart/form-data">
+      <h2>Upload a statement PDF</h2>
+      <div class="intake-controls">
+        <input id="pdf-file" class="file-input" name="file" type="file" accept=".pdf,application/pdf" aria-describedby="upload-note" required>
+        <label for="pdf-file" class="button file-pick">Choose PDF</label>
+        <span id="pdf-file-name" class="file-name" aria-live="polite">No file chosen</span>
+        <button class="button" type="submit">Process PDF</button>
+      </div>
+      <p id="upload-note">The PDF is sent to this server for processing. It keeps HTML and trace for the last {{MAX_RESULTS}} successful uploads in memory per process.</p>
+    </form>
+  </section>
+  <p id="sample-note" class="feedback sample-note" hidden>Offline sample · November 2024 Treasury PDF</p>
+  <p id="request-status" class="feedback muted" role="status"></p>
+  <div id="request-error" class="feedback notice" role="alert" hidden></div>
+  <noscript><p class="feedback">Enable JavaScript to read a statement and open its cells.</p></noscript>
+
+  <section class="results" aria-labelledby="results-title">
+    <div class="section-heading">
+      <h2 id="results-title">Cell status</h2>
+      <p id="result-label" class="result-label"></p>
+    </div>
+    <div id="tally" class="tally" role="group" aria-label="Filter by cell status"></div>
+    <p id="held-note" class="held-note" role="status" hidden></p>
+
+    <section class="cell-section" aria-labelledby="cell-title">
+      <div class="section-heading">
+        <h3 id="cell-title">Cell list</h3>
+        <p id="list-count" role="status">Open a row to see the PDF evidence and arithmetic checks.</p>
+      </div>
+      <div class="list-scroll" id="list-scroll" tabindex="0" role="region" aria-labelledby="cell-title">
+        <table class="cells" aria-labelledby="cell-title">
+          <colgroup><col style="width: 15%"><col style="width: 11%"><col style="width: 40%"><col style="width: 26%"><col style="width: 8%"></colgroup>
+          <thead><tr>
+            <th scope="col">Status</th>
+            <th scope="col" class="align-number">Printed value</th>
+            <th scope="col">Row header path</th>
+            <th scope="col">Column header path</th>
+            <th scope="col" class="align-table">Table</th>
+          </tr></thead>
+          <tbody id="cell-rows"></tbody>
+        </table>
+      </div>
+    </section>
+  </section>
+</main>
+
+<footer class="footer">
+  <div class="shell">
+    <details id="agent-interface">
+      <summary>Use the same results with an AI agent</summary>
+      <div class="agent-grid">
+        <section><h3>HTTP endpoints</h3><ul class="interfaces" id="http-interfaces"></ul></section>
+        <section><h3>MCP tools</h3><ul class="interfaces" id="mcp-interfaces"></ul></section>
+      </div>
+      <p id="copy-feedback" role="status"></p>
+    </details>
+  </div>
+</footer>
+<dialog class="source-dialog" id="source-dialog" aria-labelledby="dialog-title">
+  <div class="dialog-bar">
+    <h2 id="dialog-title"></h2>
+    <form method="dialog"><button type="submit" class="button" autofocus>Close page</button></form>
+  </div>
+  <div class="dialog-page" id="dialog-page"></div>
+</dialog>
+<script id="sample-data" type="application/json">{{SAMPLE_JSON}}</script>
+<script>
+"use strict";
+
+const statuses = {
+  arithmetic_checked: { label: "Arithmetic checked", style: "checked" },
+  read_unchecked: { label: "Read, unchecked", style: "unchecked" },
+  held: { label: "Held", style: "held" },
+};
+const stateKeys = [...Object.keys(statuses), "all"];
+const sample = JSON.parse(document.getElementById("sample-data").textContent);
+const geometryHeader = "X-MTS-Page-Geometry";
+const monthForm = document.getElementById("month-form");
+const uploadForm = document.getElementById("upload-form");
+const requestStatus = document.getElementById("request-status");
+const requestError = document.getElementById("request-error");
+const resultLabel = document.getElementById("result-label");
+const listCount = document.getElementById("list-count");
+const listScroll = document.getElementById("list-scroll");
+const cellRows = document.getElementById("cell-rows");
+const sourceDialog = document.getElementById("source-dialog");
+const numberFormat = new Intl.NumberFormat("en-US");
+
+let result = null;
+let entries = [];
+let filter = "all";
+let expanded = null;
+
+function element(tag, className, value) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (value !== undefined) node.textContent = value;
+  return node;
+}
+
+function statusTag(key, { zero = false, chip = false } = {}) {
+  const { label, style } = statuses[key];
+  const tag = element("span", ["state", style, zero && "zero", chip && "status-tag"].filter(Boolean).join(" "));
+  const mark = element("span", "state-mark");
+  mark.setAttribute("aria-hidden", "true");
+  tag.append(mark, element("span", "", label));
+  return tag;
+}
+
+function headerPath(path) {
+  const trail = element("span");
+  path.forEach((heading, index) => {
+    if (index) trail.append(element("span", "path-separator", "›"));
+    trail.append(element("span", index === path.length - 1 ? "path-end" : "path-level", heading));
+  });
+  return trail;
+}
+
+function printedValue(cell) {
+  return cell.source_text.trim()
+    ? element("span", "printed", cell.source_text)
+    : element("span", "blank", "Blank");
+}
+
+function makeTally() {
+  const tally = document.getElementById("tally");
+  return new Map(stateKeys.map((key, index) => {
+    const button = element("button", "tally-item");
+    button.type = "button";
+    button.dataset.state = key;
+    button.setAttribute("aria-controls", "cell-rows");
+    if (index) {
+      const operator = element("span", "operator", key === "all" ? "=" : "+");
+      operator.setAttribute("aria-hidden", "true");
+      button.append(operator);
+    }
+    const label = element("span");
+    const count = element("span", "count");
+    button.append(label, count);
+    button.addEventListener("click", () => {
+      if (filter === key) return;
+      filter = key;
+      updateTally();
+      renderRows();
+    });
+    tally.append(button);
+    return [key, { button, label, count }];
+  }));
+}
+const tallyItems = makeTally();
+
+function updateTally() {
+  const counts = Object.fromEntries(stateKeys.map(key => [key, 0]));
+  for (const { cell } of entries) counts[cell.status]++;
+  counts.all = Object.keys(statuses).reduce((total, key) => total + counts[key], 0);
+  for (const [key, { button, label, count }] of tallyItems) {
+    button.disabled = !result;
+    button.setAttribute("aria-pressed", String(Boolean(result) && key === filter));
+    button.classList.toggle("has-held", key === "held" && counts.held > 0);
+    if (key === "all") {
+      label.className = "total-label";
+      label.textContent = "Total cells";
+    } else {
+      label.replaceChildren(statusTag(key, { zero: key === "held" && Boolean(result) && counts.held === 0 }));
+    }
+    count.textContent = result ? numberFormat.format(counts[key]) : "—";
+  }
+  const heldNote = document.getElementById("held-note");
+  heldNote.hidden = counts.held === 0;
+  if (counts.held) {
+    const mismatch = entries.some(({ cell }) =>
+      cell.status === "held" && cell.reasons.some(reason => reason.includes(" failed. Printed estimate ")));
+    heldNote.textContent = mismatch
+      ? "Printed arithmetic did not match for one or more cells. Open a held row to see the recorded reasons."
+      : "Some cells are held for review. Open a held row to see the recorded reasons.";
+  }
+}
+
+function equationKey(check) {
+  // The table JSON records the same target and description on every participant.
+  return JSON.stringify([check.total_row_index, check.total_column_index, check.description]);
+}
+
+function indexTables(tables) {
+  const indexed = [];
+  for (const table of tables) {
+    const equations = new Map();
+    for (const row of table.rows) {
+      for (const cell of row.cells) {
+        const id = "cell-evidence-" + (indexed.length + 1);
+        indexed.push({ id, cell, row, table, equations });
+        for (const check of cell.arithmetic_checks) {
+          const key = equationKey(check);
+          if (!equations.has(key)) equations.set(key, []);
+          equations.get(key).push({ cell, role: check.role });
+        }
+      }
+    }
+  }
+  return indexed;
+}
+
+function cellRow(entry) {
+  const { id, cell, table } = entry;
+  const row = element("tr", "cell-row");
+  const status = element("td");
+  status.append(statusTag(cell.status, { chip: true }));
+  const number = element("td", "align-number");
+  number.append(printedValue(cell));
+  const rowHeading = element("th");
+  rowHeading.scope = "row";
+  const button = element("button", "row-toggle");
+  button.type = "button";
+  button.setAttribute("aria-expanded", "false");
+  button.setAttribute("aria-controls", id);
+  button.setAttribute("aria-describedby", id + "-value " + id + "-column " + id + "-table");
+  const arrow = element("span", "chevron");
+  arrow.setAttribute("aria-hidden", "true");
+  button.append(arrow, headerPath(cell.row_header_path));
+  rowHeading.append(button);
+  const column = element("td");
+  column.append(headerPath(cell.column_header_path));
+  const tableNumber = element("td", "align-table mono", String(table.number));
+  number.id = id + "-value";
+  column.id = id + "-column";
+  tableNumber.id = id + "-table";
+  row.append(status, number, rowHeading, column, tableNumber);
+  const detail = element("tr", "detail-row");
+  detail.id = id;
+  detail.hidden = true;
+  row.addEventListener("click", () => toggleEntry(entry, row, detail, button));
+  return { row, detail, button };
+}
+
+function renderRows() {
+  closeEntry();
+  const shown = entries.filter(({ cell }) => filter === "all" || cell.status === filter);
+  const fragment = document.createDocumentFragment();
+  for (const entry of shown) {
+    entry.view = cellRow(entry);
+    fragment.append(entry.view.row, entry.view.detail);
+  }
+  if (!shown.length) {
+    const row = element("tr", "empty-row");
+    const message = element("td", "", result ? "No cells have this status." : "Choose a Treasury month or upload a PDF to see its cells.");
+    message.colSpan = 5;
+    row.append(message);
+    fragment.append(row);
+  }
+  cellRows.replaceChildren(fragment);
+  listCount.textContent = result
+    ? numberFormat.format(shown.length) + " of " + numberFormat.format(entries.length) + " cells · Open a row for evidence"
+    : "Open a row to see the PDF evidence and arithmetic checks.";
+  listScroll.scrollTop = 0;
+}
+
+function card(title, className) {
+  const panel = element("section", "detail-card " + className);
+  const heading = element("div", "card-heading");
+  heading.append(element("h3", "", title));
+  panel.append(heading);
+  return { panel, heading };
+}
+
+function excerptCard({ cell, row, table }) {
+  const { panel, heading } = card("Table excerpt", "excerpt-card");
+  const unit = element("span", "card-meta", cell.unit || "Unit unconfirmed");
+  unit.id = "excerpt-unit";
+  heading.append(unit);
+  const excerpt = element("table", "excerpt-table");
+  excerpt.setAttribute("aria-describedby", unit.id);
+  excerpt.setAttribute("aria-label", "Table " + table.number + " row excerpt");
+  const header = excerpt.createTHead().insertRow();
+  const rowLabel = element("th", "", "Table " + table.number);
+  rowLabel.scope = "col";
+  header.append(rowLabel);
+  const dataRow = excerpt.createTBody().insertRow();
+  const rowHeader = element("th");
+  rowHeader.scope = "row";
+  rowHeader.append(headerPath(cell.row_header_path));
+  dataRow.append(rowHeader);
+  const columnIndex = row.cells.indexOf(cell);
+  const firstColumn = Math.max(0, Math.min(columnIndex - 1, row.cells.length - 3));
+  for (const neighbor of row.cells.slice(firstColumn, firstColumn + 3)) {
+    const columnHeader = element("th");
+    columnHeader.scope = "col";
+    columnHeader.append(headerPath(neighbor.column_header_path));
+    header.append(columnHeader);
+    const amount = dataRow.insertCell();
+    amount.append(printedValue(neighbor));
+    if (cell === neighbor) {
+      amount.className = "selected";
+      amount.append(element("span", "sr-only", " Selected cell"));
+    }
+  }
+  panel.append(excerpt);
+  return panel;
+}
+
+function checksCard({ cell, equations }) {
+  const { panel } = card("Passed arithmetic checks", "checks-card");
+  if (cell.reasons.length) {
+    const reasons = element("ul", "check-peers");
+    cell.reasons.forEach(reason => reasons.append(element("li", "", reason)));
+    panel.append(reasons);
+  }
+  if (!cell.arithmetic_checks.length) {
+    panel.append(element("p", "check-message muted", "No passed checks recorded for this cell."));
+    return panel;
+  }
+  const list = element("ul", "checks");
+  for (const check of cell.arithmetic_checks) {
+    const item = element("li");
+    item.append(element("span", "check-title", check.description));
+    item.append(element("span", "peer-role", "Selected cell · " + check.role));
+    const peers = element("ul", "check-peers");
+    for (const peer of equations.get(equationKey(check))) {
+      if (peer.cell === cell) continue;
+      const line = element("li");
+      line.append(headerPath(peer.cell.row_header_path), " · ", headerPath(peer.cell.column_header_path),
+                  " · ", printedValue(peer.cell), " ", element("span", "peer-role", "(" + peer.role + ")"));
+      peers.append(line);
+    }
+    item.append(peers);
+    list.append(item);
+  }
+  panel.append(list);
+  return panel;
+}
+
+async function assertSuccess(response) {
+  if (response.ok) return response;
+  const payload = await response.json().catch(() => null);
+  const detail = payload?.detail;
+  const error = new Error(typeof detail === "string" ? detail : response.statusText || "The server returned an error.");
+  if (Array.isArray(detail)) {
+    error.issues = detail.map(issue => ({ code: issue.type, message: issue.msg }));
+  } else if (detail?.code && detail?.message) {
+    error.issues = [detail];
+  }
+  throw error;
+}
+
+function showRefusal(notice, error) {
+  const issues = error.issues || [{ message: error.message }];
+  notice.replaceChildren(...issues.map(({ code, message }) => {
+    const line = element("p", "notice-line");
+    if (code) line.append(element("code", "", code));
+    line.append(element("span", "", message));
+    return line;
+  }));
+  notice.hidden = false;
+}
+
+function orientedBox([left, top, right, bottom], [width, height, rotation]) {
+  switch (rotation) {
+    case 90: return [width - bottom, left, width - top, right];
+    case 180: return [width - right, height - bottom, width - left, height - top];
+    case 270: return [top, height - right, bottom, height - left];
+    default: return [left, top, right, bottom];
+  }
+}
+
+function centeredCrop([left, top, right, bottom], width, height) {
+  const cropWidth = Math.min(width, Math.max(215, right - left + 130));
+  const cropHeight = Math.min(height, Math.max(59, bottom - top + 48, cropWidth * .28));
+  const x = Math.min(width - cropWidth, Math.max(0, (left + right - cropWidth) / 2));
+  const y = Math.min(height - cropHeight, Math.max(0, (top + bottom - cropHeight) / 2));
+  return [x, y, cropWidth, cropHeight];
+}
+
+function positionInView(node, [x, y, width, height], [viewX, viewY, viewWidth, viewHeight]) {
+  node.style.left = 100 * (x - viewX) / viewWidth + "%";
+  node.style.top = 100 * (y - viewY) / viewHeight + "%";
+  node.style.width = 100 * width / viewWidth + "%";
+  node.style.height = 100 * height / viewHeight + "%";
+}
+
+function paperView(paper, crop = false) {
+  const { width, height, box, imageUrl, cell, markedByServer } = paper;
+  const view = crop ? centeredCrop(box, width, height) : [0, 0, width, height];
+  const frame = element("div", "paper-view");
+  frame.style.aspectRatio = view[2] + " / " + view[3];
+  const image = element("img");
+  image.src = imageUrl;
+  image.alt = "PDF page " + cell.page + " with the selected cell highlighted";
+  positionInView(image, [0, 0, width, height], view);
+  frame.append(image);
+  if (!markedByServer) {
+    const highlight = element("span", "pdf-bbox");
+    highlight.setAttribute("aria-hidden", "true");
+    const [left, top, right, bottom] = box;
+    positionInView(highlight, [left, top, right - left, bottom - top], view);
+    frame.append(highlight);
+  }
+  return frame;
+}
+
+async function loadPaper(cell, statement, signal) {
+  let imageUrl, geometry;
+  if (statement.month) {
+    const bbox = cell.bbox.join(",");
+    const url = "/statements/" + statement.month + "/page/" + cell.page + ".png?bbox=" + bbox;
+    const response = await assertSuccess(await fetch(url, { headers: { [geometryHeader]: "1" }, signal }));
+    geometry = JSON.parse(response.headers.get(geometryHeader))?.[cell.page];
+    const bytes = await response.blob();
+    signal.throwIfAborted();
+    imageUrl = URL.createObjectURL(bytes);
+    signal.addEventListener("abort", () => URL.revokeObjectURL(imageUrl), { once: true });
+  } else {
+    const image = statement.pages.find(page => page.page === cell.page);
+    if (!image) throw new Error("The PDF page image is unavailable.");
+    geometry = statement.geometry[cell.page] || [image.width_pt, image.height_pt, 0];
+    imageUrl = "data:image/png;base64," + image.png_base64;
+  }
+  const image = new Image();
+  image.src = imageUrl;
+  await image.decode();
+  signal.throwIfAborted();
+  const [width, height] = geometry || [image.naturalWidth / 2, image.naturalHeight / 2, 0];
+  return { imageUrl, width, height, cell, box: orientedBox(cell.bbox, geometry || [width, height, 0]),
+           markedByServer: Boolean(statement.month) };
+}
+
+function sourceCard(cell, statement, signal) {
+  const { panel, heading } = card("Original PDF · page " + cell.page, "source-card");
+  const open = element("button", "button", "Open full page");
+  open.type = "button";
+  open.disabled = true;
+  heading.append(open);
+  const mat = element("figure", "source-mat");
+  const loading = element("p", "source-loading", "Loading PDF evidence…");
+  loading.setAttribute("role", "status");
+  mat.append(loading);
+  const coordinates = cell.bbox.map(point => point.toFixed(2)).join(", ");
+  const caption = element("p", "source-note", "PDF points from unrotated top left · " + coordinates);
+  caption.hidden = true;
+  panel.append(mat, caption);
+  loadPaper(cell, statement, signal).then(paper => {
+    mat.replaceChildren(paperView(paper, true));
+    caption.hidden = false;
+    open.disabled = false;
+    open.addEventListener("click", () => {
+      document.getElementById("dialog-title").textContent = "Original PDF · page " + cell.page;
+      document.getElementById("dialog-page").replaceChildren(paperView(paper));
+      sourceDialog.showModal();
+    });
+  }).catch(error => {
+    if (signal.aborted) return;
+    const notice = element("div", "notice");
+    notice.setAttribute("role", "alert");
+    mat.replaceWith(notice);
+    showRefusal(notice, error);
+  });
+  return panel;
+}
+
+function closeEntry() {
+  if (!expanded) return;
+  if (sourceDialog.open) sourceDialog.close();
+  expanded.controller.abort();
+  expanded.button.setAttribute("aria-expanded", "false");
+  expanded.row.classList.remove("is-open");
+  expanded.detail.hidden = true;
+  expanded.detail.replaceChildren();
+  expanded = null;
+}
+
+function toggleEntry(entry, row, detail, button) {
+  const wasOpen = expanded?.button === button;
+  closeEntry();
+  if (wasOpen) return;
+  const controller = new AbortController();
+  expanded = { row, detail, button, controller };
+  button.setAttribute("aria-expanded", "true");
+  row.classList.add("is-open");
+  const layout = element("div", "detail-layout");
+  const left = element("div", "detail-side");
+  left.append(excerptCard(entry), checksCard(entry));
+  layout.append(left, sourceCard(entry.cell, result, controller.signal));
+  const holder = element("td");
+  holder.colSpan = 5;
+  holder.append(layout);
+  detail.append(holder);
+  detail.hidden = false;
+}
+
+function showResult(payload, { label, month, geometry = {} }) {
+  result = { month, pages: payload.source_pages || [], geometry };
+  entries = indexTables(payload.tables);
+  resultLabel.textContent = label;
+  filter = "all";
+  updateTally();
+  renderRows();
+}
+
+async function submitIntake(getResult, pending) {
+  requestError.hidden = true;
+  requestStatus.textContent = pending;
+  const buttons = [monthForm, uploadForm].map(form => form.querySelector('[type="submit"]'));
+  buttons.forEach(button => { button.disabled = true; });
+  try {
+    const [payload, metadata] = await getResult();
+    showResult(payload, metadata);
+  } catch (error) {
+    showRefusal(requestError, error);
+  } finally {
+    requestStatus.textContent = "";
+    buttons[0].disabled = false;
+    buttons[1].disabled = Boolean(sample);
+  }
+}
+
+monthForm.addEventListener("submit", event => {
+  event.preventDefault();
+  if (sample) {
+    displaySample();
+    return;
+  }
+  const month = new FormData(monthForm).get("month");
+  const label = month.slice(0, 4) + "-" + month.slice(4);
+  submitIntake(async () => {
+    const response = await assertSuccess(await fetch("/statements/" + month + "/tables"));
+    return [await response.json(), { label: "Treasury statement · " + label, month }];
+  }, "Reading Treasury statement " + label + "…");
+});
+
+document.getElementById("pdf-file").addEventListener("change", event => {
+  const file = event.target.files && event.target.files[0];
+  document.getElementById("pdf-file-name").textContent = file ? file.name : "No file chosen";
+});
+uploadForm.addEventListener("submit", event => {
+  event.preventDefault();
+  if (sample) return;
+  const formData = new FormData(uploadForm);
+  submitIntake(async () => {
+    const response = await assertSuccess(await fetch("/tables?include_pages=1", {
+      method: "POST", body: formData, headers: { [geometryHeader]: "1" },
+    }));
+    const geometry = JSON.parse(response.headers.get(geometryHeader)) || {};
+    return [await response.json(), { label: formData.get("file").name, geometry }];
+  }, "Processing the uploaded PDF…");
+});
+
+function displaySample() {
+  showResult(sample, { label: "Treasury statement · 2024-11", geometry: sample.geometry });
+  const example = entries.find(({ table, cell }) => table.number === 1
+    && cell.row_header_path.join("/") === "FY 2025/November"
+    && cell.column_header_path[0] === "Deficit/Surplus (-)");
+  if (example) {
+    const { row, detail, button } = example.view;
+    toggleEntry(example, row, detail, button);
+    listScroll.scrollTop += row.getBoundingClientRect().top - listScroll.getBoundingClientRect().top - 78;
+  }
+}
+
+function addInterfaces(id, names) {
+  const list = document.getElementById(id);
+  const feedback = document.getElementById("copy-feedback");
+  for (const name of names) {
+    const line = element("li");
+    const code = element("code", "", name);
+    const button = element("button", "button", "Copy");
+    button.type = "button";
+    button.setAttribute("aria-label", "Copy " + name);
+    button.addEventListener("click", async () => {
+      let copied = false;
+      try {
+        await navigator.clipboard.writeText(name);
+        copied = true;
+      } catch {
+        const selection = window.getSelection();
+        const range = document.createRange();
+        range.selectNodeContents(code);
+        selection.removeAllRanges();
+        selection.addRange(range);
+        copied = document.execCommand("copy");
+        if (copied) selection.removeAllRanges();
+      }
+      feedback.textContent = copied ? "Copied " + name : "Selected " + name + " for copying.";
+    });
+    line.append(code, button);
+    list.append(line);
+  }
+}
+
+document.getElementById("palette").addEventListener("change", event => {
+  document.body.classList.remove("palette-1", "palette-2", "palette-3");
+  document.body.classList.add("palette-" + event.target.value);
+});
+document.getElementById("agent-jump").addEventListener("click", () => {
+  document.getElementById("agent-interface").open = true;
+});
+sourceDialog.addEventListener("close", () => document.getElementById("dialog-page").replaceChildren());
+
+addInterfaces("http-interfaces", [
+  "GET /statements/{yyyymm}/tables",
+  "GET /statements/{yyyymm}/summary",
+  "GET /statements/{yyyymm}/cell",
+  "GET /statements/{yyyymm}/find",
+  "GET /statements/{yyyymm}/page/{n}.png",
+  "POST /tables",
+  "GET /tables/{result_id}.html",
+  "GET /trace/{result_id}",
+]);
+addInterfaces("mcp-interfaces", [
+  "load_statement_file", "get_cell", "get_source_image", "find_cells", "verified_table",
+]);
+
+if (sample) {
+  document.getElementById("sample-note").hidden = false;
+  for (const input of monthForm.elements.month) {
+    input.checked = input.value === "202411";
+    input.disabled = !input.checked;
+  }
+  for (const control of uploadForm.elements) control.disabled = true;
+  displaySample();
+} else {
+  updateTally();
+  renderRows();
+  const requested = new URLSearchParams(location.search).get("month");
+  const choice = [...monthForm.elements.month].find(input => input.value === requested);
+  if (choice) choice.checked = true;
+  monthForm.requestSubmit();
+}
+</script>
+</body>
+</html>

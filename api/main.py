@@ -13,7 +13,7 @@ from urllib.parse import urlencode
 from uuid import uuid4
 
 import httpx
-from fastapi import FastAPI, File, HTTPException, Query, UploadFile
+from fastapi import FastAPI, File, HTTPException, Query, Request, UploadFile
 from fastapi.responses import HTMLResponse, Response
 from pydantic import BaseModel, ConfigDict
 
@@ -21,9 +21,10 @@ from agent import find_cells, get_cell, summary
 from app_info import TOOL_NAME
 from extract import ExtractionError
 from pipeline import MAX_PDF_BYTES, PDF_LOCK, process_pdf
-from render import render_result
+from render import render_result, table_json
 from source import SourceError, render_page_png, render_pages
 from verify import VerifiedTable
+from web import home_html, page_geometry
 
 
 app = FastAPI(title=TOOL_NAME)
@@ -66,8 +67,14 @@ def lookup(result_id: str) -> Result:
     return result
 
 
+@app.get("/", response_class=HTMLResponse, include_in_schema=False)
+def home() -> HTMLResponse:
+    return HTMLResponse(home_html(MAX_RESULTS))
+
+
 @app.post("/tables", status_code=201)
-def upload(file: UploadFile = File(...), include_pages: Literal["1"] | None = None) -> dict:
+def upload(request: Request, response: Response, file: UploadFile = File(...),
+           include_pages: Literal["1"] | None = None) -> dict:
     pdf = file.file.read(MAX_PDF_BYTES + 1)
     try:
         tables, trace = process_pdf(pdf)
@@ -76,6 +83,8 @@ def upload(file: UploadFile = File(...), include_pages: Literal["1"] | None = No
             pages = sorted({table.structured.grid.page for table in tables})
             with PDF_LOCK:
                 images = render_pages(pdf, pages, scale=1.5)
+                if request.headers.get("X-MTS-Page-Geometry") == "1":
+                    response.headers["X-MTS-Page-Geometry"] = page_geometry(pdf, pages)
             payload["source_pages"] = [
                 {"page": image.page, "width_pt": image.width_pt, "height_pt": image.height_pt,
                  "png_base64": b64encode(image.png).decode("ascii")}
@@ -198,6 +207,11 @@ def statement_summary(yyyymm: str, query: Annotated[SummaryQuery, Query()]) -> d
     return {"summary": summary(_monthly_statement(yyyymm).tables)}
 
 
+@app.get("/statements/{yyyymm}/tables")
+def statement_tables(yyyymm: str, query: Annotated[SummaryQuery, Query()]) -> dict:
+    return {"tables": [table_json(table) for table in _monthly_statement(yyyymm).tables]}
+
+
 @app.get("/statements/{yyyymm}/cell")
 def statement_cell(yyyymm: str, query: Annotated[CellQuery, Query()]) -> dict:
     result = get_cell(_monthly_statement(yyyymm).tables, query.table, query.row_path, query.column_path)
@@ -215,8 +229,9 @@ def statement_find(yyyymm: str, query: Annotated[FindQuery, Query()]) -> dict:
 
 @app.get("/statements/{yyyymm}/page/{n}.png", response_class=Response,
          responses={200: {"content": {"image/png": {}}}})
-def statement_page(yyyymm: str, n: int, query: Annotated[PageQuery, Query()]) -> Response:
+def statement_page(yyyymm: str, n: int, query: Annotated[PageQuery, Query()], request: Request) -> Response:
     statement = _monthly_statement(yyyymm)
+    headers = {}
     try:
         try:
             scale = float(query.scale)
@@ -228,6 +243,8 @@ def statement_page(yyyymm: str, n: int, query: Annotated[PageQuery, Query()]) ->
             raise SourceError("BBox must contain four numbers.", code="invalid_bbox") from exc
         with PDF_LOCK:
             png = render_page_png(statement.pdf, n, scale, bbox)
+            if request.headers.get("X-MTS-Page-Geometry") == "1":
+                headers["X-MTS-Page-Geometry"] = page_geometry(statement.pdf, [n])
     except SourceError as exc:
         raise HTTPException(404 if exc.code == "page_not_found" else 400, detail=exc.detail()) from exc
-    return Response(content=png, media_type="image/png")
+    return Response(content=png, media_type="image/png", headers=headers)
