@@ -6,12 +6,13 @@ WORKDIR /app
 
 COPY requirements.txt ./
 RUN python -m pip install --no-cache-dir -r requirements.txt
+COPY agent ./agent
 COPY api ./api
 COPY extract ./extract
 COPY render ./render
 COPY structure ./structure
 COPY verify ./verify
-COPY pipeline.py mcp_server.py ./
+COPY app_info.py pipeline.py mcp_server.py ./
 
 USER 65532:65532
 EXPOSE 8000
