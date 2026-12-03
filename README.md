@@ -41,11 +41,11 @@ flowchart LR
 
 **`render`** turns the verified cells into HTML and JSON and appends a rendering step to the trace. It groups column headers and uses `headers` to associate data cells with the relevant row and column headings.
 
-**`api`** accepts multipart PDF uploads and returns the tables, HTML, and trace with a result ID. Its interactive documentation provides a browser upload form. It also answers lookups by month: given `YYYYMM`, the server builds the official Treasury PDF address itself (it accepts no other URL), rebuilds the tables, and returns a short summary, one cell, or a search result.
+**`api`** accepts multipart PDF uploads and returns the tables, HTML, and trace with a result ID. Its interactive documentation provides a browser upload form. It also answers lookups by month: given `YYYYMM`, the server builds the official Treasury PDF address itself (it accepts no other URL), rebuilds the tables, and returns all cells, a short summary, one cell, or a search result. Every cell can be traced back to the page: `GET /statements/{YYYYMM}/page/{n}.png?bbox=x0,y0,x1,y1` returns the PDF page as a PNG with that box highlighted, `/cell` includes `source_image` (a link to the cell's page and box), and `POST /tables?include_pages=1` adds images of the pages that hold Tables 1 and 4. The web page at `/` uses these endpoints.
 
 **`agent`** gives agents small answers instead of whole tables: a per-table summary, one cell by exact row and column heading paths (with value, printed text, unit, page, box, state, and the checks it passed), and a heading search. A path that does not match exactly is refused with up to 5 candidate paths; the tool never picks a near match on its own.
 
-**`mcp_server`** exposes the same pipeline over stdio for MCP clients: `load_statement_file` (a local PDF path), `get_cell`, `find_cells`, and the original whole-result tool `verified_table`.
+**`mcp_server`** exposes the same pipeline over stdio for MCP clients: `load_statement_file` (a local PDF path), `get_cell`, `find_cells`, `get_source_image` (a crop of the page around one cell), and the original whole-result tool `verified_table`.
 
 ## Cell states
 
@@ -99,7 +99,7 @@ Reading accuracy was close. Every value miss across the 9 runs came from a super
 
 ## Try it
 
-**Web.** Open `{{DEMO_URL}}` and upload a supported statement to get the tables, accessible HTML, and step trace. For a local browser upload, open [the interactive API docs](http://localhost:8765/docs), choose `POST /tables`, and upload the bundled example PDF.
+**Web.** Open `{{DEMO_URL}}`. It loads the August 2025 statement and shows how many cells are in each state; `{{DEMO_URL}}/?month=202609` opens another tested month. Select a count to filter the list, then open a row (click or Enter) to see the table excerpt, the PDF page with the cell's box drawn on it, and the printed arithmetic the cell passed. To try your own file, choose a PDF and select Process PDF; non-MTS PDFs are refused with a message. Locally, the same page is at `http://localhost:8765/`.
 
 **HTTP.** Send the PDF as the multipart field `file`. The response includes `id`, `tables`, `html`, and `trace`.
 
