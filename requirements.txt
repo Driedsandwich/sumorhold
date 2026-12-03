@@ -1,0 +1,6 @@
+fastapi==0.165.0
+mcp==1.30.0
+pydantic==2.14.4
+PyMuPDF==1.26.7
+python-multipart==0.0.34
+uvicorn==0.55.0
