@@ -341,6 +341,7 @@ input[type="file"]::file-selector-button { margin-inline-end: .6rem; cursor: poi
 .check-peers li + li { margin-top: .2rem; }
 .peer-role { font-size: .72rem; color: var(--text-muted); }
 .check-message { font-size: .8rem; }
+.checks-subhead { margin: .8rem 0 0; }
 .source-mat { background: var(--surface-strong); border-radius: 4px; padding: .55rem; }
 .paper-view {
   position: relative;
@@ -767,16 +768,20 @@ function excerptCard({ cell, row, table }) {
 }
 
 function checksCard({ cell, equations }) {
-  const { panel } = card("Passed arithmetic checks", "checks-card");
-  if (cell.reasons.length) {
+  const held = cell.reasons.length > 0;
+  const { panel } = card(held ? "Why this cell is held" : "Passed arithmetic checks", "checks-card");
+  if (held) {
     const reasons = element("ul", "check-peers");
     cell.reasons.forEach(reason => reasons.append(element("li", "", reason)));
     panel.append(reasons);
   }
   if (!cell.arithmetic_checks.length) {
-    panel.append(element("p", "check-message muted", "No passed checks recorded for this cell."));
+    const message = held ? "No passed checks recorded for this cell."
+      : "No printed total or difference covers this cell, so no arithmetic check applies.";
+    panel.append(element("p", "check-message muted", message));
     return panel;
   }
+  if (held) panel.append(element("p", "check-title checks-subhead", "Passed arithmetic checks"));
   const list = element("ul", "checks");
   for (const check of cell.arithmetic_checks) {
     const item = element("li");
