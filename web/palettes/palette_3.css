@@ -1,0 +1,130 @@
+/* Palette 3 · Verification stamp */
+
+:root {
+  --background: #FFFFFF;
+  --surface: #F3F3F3;
+  --surface-strong: #E5E5E5;
+  --border: #737373;
+  --text: #262626;
+  --text-muted: #505050;
+  --result: #151515;
+  --paper-text: #000000;
+  --paper-stripe: #EAEAEA;
+  --accent: #1B1A27;
+  --on-accent: #FFFFFF;
+  --success: #426446;
+  --on-success: #FFFFFF;
+  --danger: #A72943;
+  --on-danger: #FFFFFF;
+  --warning: #332900;
+  --on-warning: #FFFFFF;
+  --focus: #002C2B;
+  --decision-1: #6A28AD;
+  --decision-2: #7B7B85;
+  --decision-3: #946200;
+  --checked-surface: #DCC4FB;
+  --unchecked-surface: #EFF1F3;
+  --held-surface: #F3CD7A;
+  --tally-checked: #EAD8FC;
+  --danger-surface: #F8E4E8;
+  --warning-surface: #F3F3F3;
+  --source-tint: #CFD7D7;
+  --source-tint-stripe: #BEC6C6;
+}
+
+/* The source-tint values are the opaque results of compositing --focus at 19%
+   over --background and --paper-stripe for contrast auditing. */
+
+/* audit:contrast body normal --text --background */
+/* audit:contrast muted-copy normal --text-muted --background */
+/* audit:contrast on-accent normal --on-accent --accent */
+/* audit:contrast decision-1-mark nontext --decision-1 --surface */
+
+/* audit:ladder grayscale
+   --background --surface --surface-strong
+   --border --text-muted --text */
+
+/* audit:group decisions
+   --decision-1 --decision-2 --decision-3 */
+
+/* audit:group key-role-separation
+   --accent --success --decision-1 */
+
+/* audit:group negative-role-separation
+   --danger --decision-2 */
+
+/* audit:ladder result-emphasis --text --result */
+
+/* audit:contrast body-on-surface normal --text --surface */
+/* audit:contrast body-on-strong normal --text --surface-strong */
+/* audit:contrast muted-on-surface normal --text-muted --surface */
+/* audit:contrast headline large --result --background */
+/* audit:contrast month-count large --result --surface */
+/* audit:contrast checked-count large --result --tally-checked */
+/* audit:contrast checked-label normal --text --checked-surface */
+/* audit:contrast unchecked-label normal --text --unchecked-surface */
+/* audit:contrast held-label normal --text --held-surface */
+/* audit:contrast zero-label normal --text --surface */
+/* audit:contrast on-success normal --on-success --success */
+/* audit:contrast on-danger normal --on-danger --danger */
+/* audit:contrast on-warning normal --on-warning --warning */
+/* audit:contrast primary-boundary nontext --accent --background */
+/* audit:contrast refusal-copy normal --text --danger-surface */
+/* audit:contrast refusal-icon nontext --danger --danger-surface */
+/* audit:contrast refusal-edge nontext --danger --background */
+/* audit:contrast altered-copy normal --text --warning-surface */
+/* audit:contrast copy-icon nontext --warning --warning-surface */
+/* audit:contrast copy-edge nontext --warning --background */
+/* audit:contrast decision-1-mark-on-paper nontext --decision-1 --background */
+/* audit:contrast checked-tag-mark nontext --decision-1 --checked-surface */
+/* audit:contrast decision-2-mark nontext --decision-2 --surface */
+/* audit:contrast unchecked-tag-mark nontext --decision-2 --unchecked-surface */
+/* audit:contrast held-zero-mark nontext --text-muted --surface */
+/* audit:contrast held-tag-mark nontext --decision-3 --held-surface */
+/* audit:contrast check-in-mark nontext --background --decision-1 */
+/* audit:contrast dash-in-mark nontext --background --decision-3 */
+/* audit:contrast focus-ring nontext --focus --background */
+/* audit:contrast focus-in-table nontext --focus --surface */
+/* audit:contrast focus-on-mat nontext --focus --surface-strong */
+/* audit:contrast bbox-frame-against-stripe nontext --focus --paper-stripe */
+/* audit:contrast bbox-frame-against-tint nontext --focus --source-tint */
+/* audit:contrast bbox-frame-against-stripe-tint nontext --focus --source-tint-stripe */
+/* audit:contrast bbox-value normal --paper-text --source-tint */
+/* audit:contrast bbox-value-on-stripe normal --paper-text --source-tint-stripe */
+/* audit:contrast paper-on-white normal --paper-text --background */
+/* audit:contrast paper-on-stripe normal --paper-text --paper-stripe */
+/* audit:contrast rule-on-paper nontext --border --background */
+/* audit:contrast rule-on-surface nontext --border --surface */
+/* audit:contrast rule-on-strong nontext --border --surface-strong */
+/* audit:contrast rule-on-count nontext --border --tally-checked */
+/* audit:contrast tally-rule nontext --decision-1 --tally-checked */
+
+/* audit:group copy-mark-separation
+   --warning --decision-3 */
+
+/* audit:group rejection-held-separation
+   --danger --decision-3 */
+
+/* audit:group focus-checked-separation
+   --focus --decision-1 */
+
+/* audit:group rejection-checked-separation
+   --danger --decision-1 */
+
+/* audit:group notices-separation
+   --danger --warning */
+
+/* audit:group focus-unchecked-separation
+   --focus --decision-2 */
+
+/* audit:group focus-held-separation
+   --focus --decision-3 */
+
+/* audit:group focus-rejection-separation
+   --focus --danger */
+
+/* audit:group focus-warning-separation
+   --focus --warning */
+
+/* audit:group copy-checked-separation
+   --warning --decision-1 */

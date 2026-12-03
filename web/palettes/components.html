@@ -1,0 +1,876 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{NAME}} · Cell verification</title>
+<style>
+/* Palette 1 · Margin ink */
+.palette-1 {
+  --background: #FFFFFF;
+  --surface: #F3F3F3;
+  --surface-strong: #E5E5E5;
+  --border: #737373;
+  --text: #262626;
+  --text-muted: #505050;
+  --result: #151515;
+  --paper-text: #000000;
+  --paper-stripe: #EAEAEA;
+  --accent: #202020;
+  --on-accent: #FFFFFF;
+  --success: #1E3F23;
+  --on-success: #FFFFFF;
+  --danger: #A62140;
+  --on-danger: #FFFFFF;
+  --warning: #392900;
+  --on-warning: #FFFFFF;
+  --focus: #151515;
+  --decision-1: #48566C;
+  --decision-2: #7B7B7B;
+  --decision-3: #916000;
+  --checked-surface: #F3F3F3;
+  --unchecked-surface: #F3F3F3;
+  --held-surface: #F3F3F3;
+  --tally-checked: #F3F3F3;
+  --danger-surface: #F3F3F3;
+  --warning-surface: #F3F3F3;
+  --source-tint: #E3E3E3;
+  --source-tint-stripe: #D0D0D0;
+  --source-opacity: 12%;
+}
+
+/* Palette 2 · Tracing thread */
+.palette-2 {
+  --background: #FFFFFF;
+  --surface: #F3F3F3;
+  --surface-strong: #E5E5E5;
+  --border: #737373;
+  --text: #262626;
+  --text-muted: #505050;
+  --result: #151515;
+  --paper-text: #000000;
+  --paper-stripe: #EAEAEA;
+  --accent: #1E1925;
+  --on-accent: #FFFFFF;
+  --success: #625297;
+  --on-success: #FFFFFF;
+  --danger: #A72943;
+  --on-danger: #FFFFFF;
+  --warning: #53519A;
+  --on-warning: #FFFFFF;
+  --focus: #07575F;
+  --decision-1: #253414;
+  --decision-2: #7B7B7B;
+  --decision-3: #946200;
+  --checked-surface: #E9F0E0;
+  --unchecked-surface: #EFF1F3;
+  --held-surface: #F1CD86;
+  --tally-checked: #DBE8D5;
+  --danger-surface: #F8E8EB;
+  --warning-surface: #EDEBFA;
+  --source-tint: #D7E4E5;
+  --source-tint-stripe: #C6D2D4;
+  --source-opacity: 16%;
+}
+
+/* Palette 3 · Verification stamp */
+.palette-3 {
+  --background: #FFFFFF;
+  --surface: #F3F3F3;
+  --surface-strong: #E5E5E5;
+  --border: #737373;
+  --text: #262626;
+  --text-muted: #505050;
+  --result: #151515;
+  --paper-text: #000000;
+  --paper-stripe: #EAEAEA;
+  --accent: #1B1A27;
+  --on-accent: #FFFFFF;
+  --success: #426446;
+  --on-success: #FFFFFF;
+  --danger: #A72943;
+  --on-danger: #FFFFFF;
+  --warning: #332900;
+  --on-warning: #FFFFFF;
+  --focus: #002C2B;
+  --decision-1: #6A28AD;
+  --decision-2: #7B7B85;
+  --decision-3: #946200;
+  --checked-surface: #DCC4FB;
+  --unchecked-surface: #EFF1F3;
+  --held-surface: #F3CD7A;
+  --tally-checked: #EAD8FC;
+  --danger-surface: #F8E4E8;
+  --warning-surface: #F3F3F3;
+  --source-tint: #CFD7D7;
+  --source-tint-stripe: #BEC6C6;
+  --source-opacity: 19%;
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--background);
+  color: var(--text);
+  font: 1rem / 1.45 system-ui, sans-serif;
+}
+
+h1, h2, p, dl, dd, figure {
+  margin: 0;
+}
+
+h1 {
+  color: var(--result);
+  font-size: clamp(2.15rem, 4vw, 3.5rem);
+  font-weight: 680;
+  letter-spacing: -0.05em;
+  line-height: 1.06;
+}
+
+h2 {
+  font-size: 1.25rem;
+  font-weight: 680;
+  letter-spacing: -0.025em;
+}
+
+.shell {
+  width: min(100% - 2rem, 78rem);
+  margin-inline: auto;
+}
+
+.masthead {
+  border-bottom: 1px solid var(--surface-strong);
+}
+
+.masthead .shell {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  column-gap: 1rem;
+  padding-block: 0.9rem;
+}
+
+.masthead strong {
+  color: var(--result);
+  font-size: 1.05rem;
+  font-weight: 680;
+}
+
+.masthead span {
+  color: var(--text-muted);
+  font-size: 0.875rem;
+}
+
+main {
+  padding-block: 1.75rem 2rem;
+}
+
+.month-heading {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.5rem 1rem;
+  margin-bottom: 1rem;
+}
+
+.month-heading time {
+  color: var(--text-muted);
+  font-size: 1.125rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.coverage {
+  padding: 0;
+  background: var(--surface);
+  border-block: 1px solid var(--border);
+}
+
+.coverage h2 {
+  padding: 0.68rem 1rem 0.55rem;
+  color: var(--text-muted);
+  font-size: 0.875rem;
+  font-weight: 650;
+  letter-spacing: normal;
+}
+
+.tally {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.tally-item {
+  position: relative;
+  min-width: 0;
+  padding: 0.62rem 1rem 0.75rem 1.4rem;
+  border-inline-start: 1px solid var(--border);
+}
+
+.tally-item:first-child {
+  padding-inline-start: 1rem;
+  border-inline-start: 0;
+}
+
+.palette-2 .tally-item--checked .count-value {
+  width: min(100%, 11rem);
+  border-inline-start: 3px solid var(--decision-1);
+  background: var(--tally-checked);
+}
+
+.palette-3 .tally-item {
+  padding-block: 1.05rem 1.25rem;
+}
+
+.palette-3 .tally-item--checked {
+  background: var(--tally-checked);
+  box-shadow: inset 0 3px var(--decision-1);
+}
+
+.plus {
+  position: absolute;
+  inset-inline-start: 0;
+  top: 62%;
+  z-index: 1;
+  padding: 0.03em 0.27em;
+  transform: translate(-52%, -50%);
+  background: var(--surface);
+  color: var(--text-muted);
+  font-size: 1.2rem;
+  line-height: 1;
+}
+
+.tally dd {
+  margin-top: 0.18rem;
+  color: var(--result);
+  font-size: clamp(2.55rem, 5.5vw, 3.75rem);
+  font-weight: 680;
+  font-variant-numeric: tabular-nums lining-nums;
+  letter-spacing: -0.065em;
+  line-height: 1;
+}
+
+.count-value {
+  display: inline-block;
+  padding: 0.15em 0.2em 0.13em;
+}
+
+.state {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.9rem;
+  font-weight: 620;
+  line-height: 1.25;
+  max-width: 100%;
+  padding: 0.28rem 0.5rem;
+}
+
+.state.checked {
+  background: var(--checked-surface);
+}
+
+.state.unchecked {
+  background: var(--unchecked-surface);
+}
+
+.state.held {
+  background: var(--held-surface);
+}
+
+.state.zero {
+  background: var(--surface);
+}
+
+.state-mark {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 0.95rem;
+  height: 0.95rem;
+}
+
+.checked .state-mark {
+  border: 1px solid var(--decision-1);
+  border-radius: 50%;
+  background: var(--decision-1);
+  color: var(--background);
+}
+
+.checked .state-mark::after {
+  width: 0.29rem;
+  height: 0.48rem;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  content: "";
+  transform: translateY(-1px) rotate(43deg);
+}
+
+.unchecked .state-mark {
+  border: 2px solid var(--decision-2);
+}
+
+.zero .state-mark,
+.held .state-mark {
+  width: 0.72rem;
+  height: 0.72rem;
+  margin-inline: 0.115rem;
+  transform: rotate(45deg);
+}
+
+.zero .state-mark {
+  border: 2px solid var(--text-muted);
+}
+
+.held .state-mark {
+  border: 1px solid var(--decision-3);
+  background: var(--decision-3);
+  color: var(--background);
+}
+
+.held .state-mark::after {
+  width: 0.46rem;
+  border-top: 2px solid currentColor;
+  content: "";
+  transform: rotate(-45deg);
+}
+
+.evidence {
+  display: grid;
+  grid-template-columns: minmax(0, 1.18fr) minmax(0, 1fr);
+  gap: 1.75rem;
+  margin-block: 1.75rem 1.5rem;
+}
+
+.evidence h2 {
+  margin-bottom: 0.65rem;
+}
+
+.source {
+  padding-inline-start: 1.75rem;
+  border-inline-start: 1px solid var(--surface-strong);
+}
+
+table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 0.9375rem;
+  line-height: 1.3;
+}
+
+table + table {
+  margin-top: 0.9rem;
+}
+
+caption {
+  padding-bottom: 0.35rem;
+  text-align: left;
+}
+
+.caption-line {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.25rem 1rem;
+  font-weight: 680;
+}
+
+.units {
+  color: var(--text-muted);
+  font-size: 0.8125rem;
+  font-weight: 450;
+}
+
+th, td {
+  padding: 0.32rem 0.65rem;
+  border-bottom: 1px solid var(--border);
+}
+
+thead th {
+  background: var(--surface);
+  font-weight: 620;
+}
+
+thead tr:first-child th {
+  border-top: 1px solid var(--border);
+}
+
+thead tr:last-child th {
+  background: var(--surface-strong);
+}
+
+.row-axis {
+  text-align: left;
+  vertical-align: bottom;
+}
+
+tbody th {
+  text-align: left;
+  font-weight: 620;
+}
+
+.row-path {
+  display: block;
+  margin-top: 0.16em;
+  padding-inline-start: 0.65em;
+  border-inline-start: 1px solid var(--border);
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+td {
+  border-inline-start: 1px solid var(--border);
+  text-align: right;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.selected {
+  background: var(--surface);
+  box-shadow: inset 0 0 0 2px var(--focus);
+}
+
+.value-with-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.value-with-mark .state-mark {
+  transform: scale(0.83);
+}
+
+#selected-cell, #source-value {
+  scroll-margin-block: 1.25rem;
+}
+
+.trail {
+  color: var(--text-muted);
+  font-size: 0.875rem;
+}
+
+.trail .separator {
+  padding-inline: 0.2em;
+  font-weight: 450;
+}
+
+.paper-mat {
+  margin-block: 0.65rem 0.2rem;
+  padding: 0.9rem;
+  background: var(--surface-strong);
+}
+
+.paper {
+  padding: 0.85rem 1rem 1rem;
+  border: 1px solid var(--border);
+  background: var(--background);
+}
+
+.paper figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  column-gap: 0.75rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid var(--border);
+  color: var(--text-muted);
+  font-size: 0.8125rem;
+}
+
+.paper figcaption strong {
+  color: var(--text);
+  font-weight: 650;
+}
+
+.paper-content {
+  margin-top: 0.55rem;
+  color: var(--paper-text);
+  font-family: Georgia, "Times New Roman", serif;
+}
+
+.paper-row {
+  margin: 0;
+  padding: 0.22rem 0.5rem;
+}
+
+.paper-row:nth-child(even) {
+  background: var(--paper-stripe);
+}
+
+.paper-title {
+  font-size: 1.13rem;
+  font-weight: 700;
+}
+
+.paper-meta {
+  font-size: 0.875rem;
+}
+
+.paper-data {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 0.6rem;
+  padding-block: 0.56rem;
+  border-top: 1px solid var(--border);
+}
+
+.bbox {
+  position: relative;
+  isolation: isolate;
+  display: inline-block;
+  padding: 0.12rem 0.55rem;
+  border: 2px solid var(--focus);
+  font-variant-numeric: tabular-nums lining-nums;
+  font-weight: 700;
+}
+
+.bbox::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: var(--focus);
+  opacity: var(--source-opacity);
+  pointer-events: none;
+  content: "";
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem 1rem;
+  margin-top: 0.8rem;
+}
+
+button {
+  appearance: none;
+  min-height: 2.65rem;
+  padding: 0.48rem 0.75rem;
+  border: 1px solid var(--accent);
+  border-radius: 0.25rem;
+  background: var(--accent);
+  color: var(--on-accent);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.65rem;
+  color: var(--text);
+  font-size: 0.875rem;
+  font-weight: 620;
+  text-decoration: underline;
+  text-underline-offset: 0.19em;
+}
+
+button:focus-visible,
+a:focus-visible,
+#source-value:focus,
+#selected-cell:focus {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 3px var(--background);
+}
+
+#selected-cell:focus {
+  box-shadow: inset 0 0 0 2px var(--focus), 0 0 0 3px var(--background);
+}
+
+.notices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.notice {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-content: start;
+  align-items: first baseline;
+  gap: 0.45rem 0.65rem;
+  padding: 0.75rem 0.95rem;
+  border-inline-start: 4px solid var(--notice-rule);
+  background: var(--notice-surface);
+  font-size: 0.875rem;
+}
+
+.rejection {
+  --notice-rule: var(--danger);
+  --notice-surface: var(--danger-surface);
+  align-self: start;
+}
+
+.altered {
+  --notice-rule: var(--warning);
+  --notice-surface: var(--warning-surface);
+}
+
+.notice-mark {
+  display: inline-grid;
+  place-items: center;
+  width: 1.13rem;
+  height: 1.13rem;
+  background: var(--danger);
+  color: var(--on-danger);
+  font-weight: 750;
+  line-height: 1;
+}
+
+.altered .notice-mark {
+  border-radius: 50%;
+  background: var(--warning);
+  color: var(--on-warning);
+}
+
+.copy-preview {
+  border-bottom: 1px solid var(--border);
+}
+
+.copy-body {
+  padding: 0.55rem 0.95rem 0.5rem;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (min-width: 100rem) {
+  html {
+    font-size: 112.5%;
+  }
+}
+
+@media (max-width: 57rem) {
+  .evidence {
+    grid-template-columns: 1fr;
+    gap: 1rem;
+  }
+
+  .source {
+    padding-inline-start: 0;
+    border-inline-start: 0;
+  }
+}
+
+@media (max-width: 36rem) {
+  .month-heading {
+    align-items: flex-start;
+  }
+
+  .tally, .notices {
+    grid-template-columns: 1fr;
+  }
+
+  .tally-item, .palette-3 .tally-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.55rem 1rem;
+    border-inline-start: 0;
+    border-top: 1px solid var(--border);
+  }
+
+  .plus {
+    display: none;
+  }
+
+  th, td {
+    padding-inline: 0.35rem;
+    overflow-wrap: anywhere;
+  }
+}
+
+@media (forced-colors: active) {
+  .checked .state-mark,
+  .held .state-mark {
+    border-color: currentColor;
+  }
+
+  .selected {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+
+  .notice-mark {
+    border: 1px solid currentColor;
+  }
+
+  .bbox::before {
+    display: none;
+  }
+}
+</style>
+</head>
+<body class="palette-2">
+<header class="masthead">
+  <div class="shell">
+    <strong>{{NAME}}</strong>
+    <span>Monthly Treasury Statement</span>
+  </div>
+</header>
+
+<main class="shell">
+  <section aria-labelledby="month-title">
+    <div class="month-heading">
+      <h1 id="month-title">Cell verification</h1>
+      <time datetime="2025-08">2025-08</time>
+    </div>
+
+    <div class="coverage">
+      <h2>All cells</h2>
+      <dl class="tally">
+        <div class="tally-item tally-item--checked">
+          <dt class="state checked" data-state="arithmetic_checked">
+            <span class="state-mark" aria-hidden="true"></span>arithmetic checked
+          </dt>
+          <dd><span class="count-value">471</span></dd>
+        </div>
+        <div class="tally-item">
+          <dt class="state unchecked" data-state="read_unchecked">
+            <span class="state-mark" aria-hidden="true"></span>read, unchecked
+          </dt>
+          <dd><span class="plus" aria-hidden="true">+</span><span class="count-value">18</span></dd>
+        </div>
+        <div class="tally-item">
+          <dt class="state zero" data-state="held">
+            <span class="state-mark" aria-hidden="true"></span>held
+          </dt>
+          <dd><span class="plus" aria-hidden="true">+</span><span class="count-value">0</span></dd>
+        </div>
+      </dl>
+    </div>
+  </section>
+
+  <div class="evidence">
+    <section aria-labelledby="tables-title">
+      <h2 id="tables-title">Table excerpts</h2>
+
+      <table>
+        <caption>
+          <span class="caption-line">Table 1 <span class="units">millions of U.S. dollars</span></span>
+        </caption>
+        <colgroup><col style="width: 58%"><col></colgroup>
+        <thead>
+          <tr>
+            <th class="row-axis" scope="col" rowspan="2">Row heading</th>
+            <th id="fy-2025" scope="col">FY 2025</th>
+          </tr>
+          <tr><th id="august" scope="col" headers="fy-2025">August</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th id="receipts" scope="row">Receipts</th>
+            <td id="selected-cell" class="selected" tabindex="-1" headers="receipts fy-2025 august"
+                data-state="arithmetic_checked">
+              <span class="value-with-mark checked">
+                <span class="state-mark" aria-hidden="true"></span>344,315
+                <span class="sr-only">arithmetic checked</span>
+              </span>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+
+      <table>
+        <caption><span class="caption-line">Table 4</span></caption>
+        <colgroup><col style="width: 58%"></colgroup>
+        <colgroup><col style="width: 24%"><col style="width: 18%"></colgroup>
+        <thead>
+          <tr>
+            <th class="row-axis" scope="col" rowspan="2">Row heading</th>
+            <th id="this-month" scope="colgroup" colspan="2">This Month</th>
+          </tr>
+          <tr>
+            <th id="gross-receipts" scope="col" headers="this-month">Gross Receipts</th>
+            <th id="net-receipts" scope="col" headers="this-month">Receipts</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th id="campaign-fund" scope="row">
+              Individual Income Taxes
+              <span class="row-path">Presidential Election Campaign Fund</span>
+            </th>
+            <td headers="campaign-fund this-month gross-receipts" data-state="arithmetic_checked">
+              <span class="value-with-mark checked">
+                <span class="state-mark" aria-hidden="true"></span>(**)
+                <span class="sr-only">arithmetic checked</span>
+              </span>
+            </td>
+            <td headers="campaign-fund this-month net-receipts" data-state="read_unchecked"><span class="sr-only">Blank. read, unchecked.</span></td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="actions">
+        <button type="button" id="source-button">View source value</button>
+      </div>
+    </section>
+
+    <section class="source" aria-labelledby="source-title">
+      <h2 id="source-title">Source location</h2>
+      <p id="source-path" class="trail">Table 1 <span class="separator" aria-hidden="true">›</span> FY 2025 <span class="separator" aria-hidden="true">›</span> August <span class="separator" aria-hidden="true">›</span> Receipts</p>
+
+      <div class="paper-mat">
+        <figure class="paper">
+          <figcaption><strong id="source-page">Page 5</strong><span>Reconstructed excerpt</span></figcaption>
+          <div class="paper-content">
+            <p class="paper-row paper-title">Monthly Treasury Statement</p>
+            <p class="paper-row paper-meta">FY 2025 · August</p>
+            <p class="paper-row paper-meta">millions of U.S. dollars</p>
+            <div class="paper-row paper-data">
+              <span>Receipts</span>
+              <span class="bbox" id="source-value" tabindex="-1"
+                    aria-describedby="source-page source-path">344,315</span>
+            </div>
+          </div>
+        </figure>
+      </div>
+
+      <a href="#selected-cell">Back to selected cell</a>
+    </section>
+  </div>
+
+  <div class="notices">
+    <section class="notice rejection" aria-label="PDF rejection message">
+      <span class="notice-mark" aria-hidden="true">×</span>
+      <p>This tool accepts Monthly Treasury Statement PDFs containing Table 1 and Table 4. The uploaded PDF was rejected.</p>
+    </section>
+    <section class="copy-preview" aria-labelledby="altered-title">
+      <header class="notice altered">
+        <span class="notice-mark" aria-hidden="true">!</span>
+        <p><strong id="altered-title">Altered copy.</strong> One printed total was changed in this copy.</p>
+      </header>
+      <div class="copy-body">
+        <span class="state held" data-state="held">
+          <span class="state-mark" aria-hidden="true"></span>held
+        </span>
+      </div>
+    </section>
+  </div>
+</main>
+<script>
+  document.getElementById('source-button').addEventListener('click', () => {
+    document.getElementById('source-value').focus();
+  });
+</script>
+</body>
+</html>
