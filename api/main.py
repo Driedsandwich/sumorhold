@@ -5,7 +5,7 @@ from collections import OrderedDict, deque
 from dataclasses import dataclass
 from datetime import date
 from math import ceil
-from threading import Lock
+from threading import Condition, Lock
 from time import monotonic
 from typing import Annotated
 from uuid import uuid4
@@ -31,6 +31,10 @@ FETCH_LIMIT = 10
 FETCH_WINDOW = 60
 fetch_times: deque[float] = deque()
 fetch_lock = Lock()
+MAX_CACHED_MONTHS = 4
+monthly_cache: OrderedDict[str, list[VerifiedTable]] = OrderedDict()
+monthly_loading: set[str] = set()
+monthly_condition = Condition()
 
 
 @dataclass(frozen=True)
@@ -140,11 +144,26 @@ def _monthly_tables(yyyymm: str) -> list[VerifiedTable]:
         raise HTTPException(
             400, detail={"code": "invalid_month", "message": "Use YYYYMM from 201501 through the current month."},
         )
+    with monthly_condition:
+        # Recheck after any in-progress load of this month finishes.
+        monthly_condition.wait_for(lambda: yyyymm not in monthly_loading)
+        if yyyymm in monthly_cache:
+            return monthly_cache[yyyymm]
+        monthly_loading.add(yyyymm)
+
     try:
         tables, _ = process_pdf(bytes(_download_statement(yyyymm)))
+        with monthly_condition:
+            monthly_cache[yyyymm] = tables
+            if len(monthly_cache) > MAX_CACHED_MONTHS:
+                monthly_cache.popitem(last=False)
+        return tables
     except ExtractionError as exc:
         raise HTTPException(413 if exc.code == "pdf_too_large" else 422, detail=exc.detail()) from exc
-    return tables
+    finally:
+        with monthly_condition:
+            monthly_loading.remove(yyyymm)
+            monthly_condition.notify_all()
 
 
 @app.get("/statements/{yyyymm}/summary")

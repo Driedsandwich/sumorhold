@@ -19,7 +19,7 @@ ROOT = Path(__file__).resolve().parents[1]
 PDF = ROOT / "data" / "mts_202411.pdf"
 MONTH = "/statements/202411"
 OFFICIAL_URL = (
-    "https://fiscaldata.treasury.gov/static-data/published-reports/mts/MonthlyTreasuryStatement_202411.pdf"
+    "https://fiscaldata.treasury.gov/static-data/published-reports/mts/MonthlyTreasuryStatement_{month}.pdf"
 )
 ROW = ["FY 2025", "November"]
 COLUMN = ["Deficit/Surplus (-)"]
@@ -143,12 +143,15 @@ def test_mcp_evicts_oldest_loaded_statement(monkeypatch, tables):
 @pytest.fixture
 def mock_upstream(monkeypatch):
     monkeypatch.setattr(main, "fetch_times", main.deque())
+    monkeypatch.setattr(main, "monthly_cache", main.OrderedDict())
     requests = []
 
-    def install(handler):
+    def install(handler, months=("202411",)):
+        urls = {OFFICIAL_URL.format(month=month) for month in months}
+
         def check_request(request):
             requests.append(request)
-            assert str(request.url) == OFFICIAL_URL
+            assert str(request.url) in urls
             assert request.method == "GET"
             assert set(request.extensions["timeout"].values()) == {20.0}
             return handler(request)
@@ -191,7 +194,52 @@ def test_month_endpoints(mock_upstream, pdf):
             assert len(miss.json()["detail"]["candidates"]) <= 5
 
     asyncio.run(check())
-    assert len(calls) == 5
+    assert len(calls) == 1
+
+
+@pytest.mark.parametrize("concurrent", [False, True])
+def test_twelve_cell_requests_share_one_fetch(mock_upstream, pdf, concurrent):
+    calls = mock_upstream(lambda _: httpx.Response(200, content=pdf))
+
+    async def check():
+        async with asgi_client() as client:
+            requests = [client.get(MONTH + "/cell", params=CELL_PARAMS) for _ in range(12)]
+            if concurrent:
+                responses = await asyncio.gather(*requests)
+            else:
+                responses = [await request for request in requests]
+            expected = responses[0].json()
+            assert expected["value"] == 366763
+            assert all(response.status_code == 200 and response.json() == expected for response in responses)
+
+    asyncio.run(check())
+    assert len(calls) == 1
+
+
+def test_month_cache_evicts_oldest_inserted(mock_upstream, pdf):
+    # Keep the requested months out of calendar order to distinguish FIFO from sorting.
+    months = ("202411", "202407", "202410", "202409", "202408")
+    calls = mock_upstream(lambda _: httpx.Response(200, content=pdf), months)
+
+    async def check():
+        async with asgi_client() as client:
+            async def get(month):
+                response = await client.get(f"/statements/{month}/summary")
+                assert response.status_code == 200
+                return response.json()
+
+            first = await get(months[0])
+            for month in months[1:4]:
+                await get(month)
+            assert await get(months[0]) == first
+            await get(months[4])
+            await get(months[1])
+            assert await get(months[0]) == first
+
+    asyncio.run(check())
+    assert [str(request.url) for request in calls] == [
+        OFFICIAL_URL.format(month=month) for month in (*months, months[0])
+    ]
 
 
 class OversizeStream(httpx.SyncByteStream):
@@ -214,17 +262,18 @@ def timeout(request):
     (lambda _: httpx.Response(200, stream=OversizeStream()), 413, "pdf_too_large"),
     (lambda _: httpx.Response(200, content=b"invalid document"), 422, "invalid_pdf"),
 ])
-def test_http_upstream_errors(mock_upstream, handler, status, code):
+def test_http_upstream_errors_are_not_cached(mock_upstream, handler, status, code):
     calls = mock_upstream(handler)
 
     async def check():
         async with asgi_client() as client:
-            response = await client.get(MONTH + "/summary")
-            assert response.status_code == status
-            assert response.json()["detail"]["code"] == code
+            for _ in range(2):
+                response = await client.get(MONTH + "/summary")
+                assert response.status_code == status
+                assert response.json()["detail"]["code"] == code
 
     asyncio.run(check())
-    assert len(calls) == 1
+    assert len(calls) == 2
 
 
 def test_http_rejects_invalid_months_and_url_input(mock_upstream):
@@ -247,23 +296,34 @@ def test_http_rejects_invalid_months_and_url_input(mock_upstream):
     assert calls == []
 
 
-def test_http_fetch_limit_and_retry_after(monkeypatch, mock_upstream):
-    calls = mock_upstream(lambda _: httpx.Response(404))
+def test_http_fetch_limit_and_retry_after(monkeypatch, mock_upstream, pdf):
+    def handler(request):
+        if str(request.url) == OFFICIAL_URL.format(month="202411"):
+            return httpx.Response(200, content=pdf)
+        return httpx.Response(404)
+
+    calls = mock_upstream(handler, ("202411", "202410"))
+    uncached = "/statements/202410"
     now = 100.0
     monkeypatch.setattr(main, "monotonic", lambda: now)
 
     async def check():
         nonlocal now
         async with asgi_client() as client:
-            for _ in range(10):
-                assert (await client.get(MONTH + "/summary")).status_code == 404
+            assert (await client.get(MONTH + "/summary")).status_code == 200
+            for _ in range(9):
+                assert (await client.get(uncached + "/summary")).status_code == 404
+                assert (await client.get(MONTH + "/cell", params=CELL_PARAMS)).status_code == 200
             now += 1.1
-            blocked = await client.get(MONTH + "/find", params={"q": QUERY})
+            blocked = await client.get(uncached + "/find", params={"q": QUERY})
             assert blocked.status_code == 429 and blocked.headers["Retry-After"] == "59"
-            assert blocked.json()["detail"]["code"] == "rate_limited"
+            assert blocked.json()["detail"] == {
+                "code": "rate_limited", "message": "The statement fetch limit has been reached.",
+            }
+            assert (await client.get(MONTH + "/find", params={"q": QUERY})).status_code == 200
             assert len(calls) == 10
             now = 160.0
-            assert (await client.get(MONTH + "/summary")).status_code == 404
+            assert (await client.get(uncached + "/summary")).status_code == 404
 
     asyncio.run(check())
     assert len(calls) == 11

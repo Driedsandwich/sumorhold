@@ -235,9 +235,13 @@ Use one query parameter per header level, ordered from the outermost heading
 to the innermost. Values are URL-encoded by the HTTP client.
 
 The month must be six ASCII digits, from `201501` through the server's current
-calendar month, inclusive. Each request fetches and processes the month's PDF
-independently. For a given PDF the returned results are deterministic across
-processes. The only upstream address is derived from the validated month.
+calendar month, inclusive. The three routes share an in-memory cache of four
+months of processed tables per server process. The server fetches and processes
+the PDF when the month is absent from the cache. A fifth successful load evicts
+the month inserted earliest, and lookups leave that order intact. Failed
+downloads and rejected PDFs are fetched again on a later request. For a given
+PDF the returned results are deterministic with or without a cache entry. The
+only upstream address is derived from the validated month.
 
 ```text
 https://fiscaldata.treasury.gov/static-data/published-reports/mts/MonthlyTreasuryStatement_{yyyymm}.pdf
@@ -245,9 +249,10 @@ https://fiscaldata.treasury.gov/static-data/published-reports/mts/MonthlyTreasur
 
 Requests use a 20-second HTTPX timeout and a 10 MiB PDF limit. Extra query
 parameters are rejected. An upstream redirect returns `upstream_error`.
-Each process permits ten fetch attempts per rolling 60 seconds across all three
-routes, including attempts that fail upstream. A 429 response includes
-`Retry-After` in seconds.
+Each process permits ten actual upstream fetch attempts per rolling 60 seconds
+across all three routes, including attempts that fail. Cache hits use no fetch
+quota. A request that needs a fetch after the quota is used receives a 429
+response with `Retry-After` in seconds.
 
 ### HTTP examples
 
