@@ -1,6 +1,6 @@
 # Fresh held-out month (2026-09)
 
-This month was fetched after the fix job was sent and was never shown to the code author. Before the fix: 395/410 matched, 144 held (PDF-local). After the fix (output below): .
+This month was fetched after the fix job was sent and was never shown to the code author. Before the fix: 395/410 matched, 144 held (PDF-local). After the fix (output below): 410/410 matched, 0 held (PDF-local); cell states 474 arithmetic_checked, 18 read_unchecked, 0 held.
 
 Consider using the pymupdf_layout package for a greatly improved page layout analysis.
 ## 2026-09
