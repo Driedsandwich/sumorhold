@@ -868,8 +868,7 @@ function paperView(paper, crop = false) {
 async function loadPaper(cell, statement, signal) {
   let imageUrl, geometry;
   if (statement.month) {
-    const bbox = cell.bbox.join(",");
-    const url = "/statements/" + statement.month + "/page/" + cell.page + ".png?bbox=" + bbox;
+    const url = "/statements/" + statement.month + "/page/" + cell.page + ".png";
     const response = await assertSuccess(await fetch(url, { headers: { [geometryHeader]: "1" }, signal }));
     geometry = JSON.parse(response.headers.get(geometryHeader))?.[cell.page];
     const bytes = await response.blob();
@@ -888,7 +887,7 @@ async function loadPaper(cell, statement, signal) {
   signal.throwIfAborted();
   const [width, height] = geometry || [image.naturalWidth / 2, image.naturalHeight / 2, 0];
   return { imageUrl, width, height, cell, box: orientedBox(cell.bbox, geometry || [width, height, 0]),
-           markedByServer: Boolean(statement.month) };
+           markedByServer: false };
 }
 
 function sourceCard(cell, statement, signal) {
