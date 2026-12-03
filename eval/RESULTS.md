@@ -1,12 +1,12 @@
-# MTS のオフライン評価
+# Offline MTS evaluation
 
-API の金額をドルから百万ドルに換算し、`Decimal` の `ROUND_HALF_UP` で百万ドル単位の整数に四捨五入してから、PDF の印字値と等値比較した。ちょうど半分は絶対値の大きい方の整数に丸める。2025-03 と 2026-06 の API が百万ドル未満の桁を含むため、桁数の違いによる見かけの不一致を防ぎ、境界でも比較先の整数を一つに決めるための変更である。PDF の単位表記は `[$ millions]`。
+API amounts were converted from dollars to millions of dollars, rounded to whole millions using `Decimal` with `ROUND_HALF_UP`, and compared for equality with the values printed in the PDF. Exact halfway values are rounded to the integer with the greater absolute value. The API amounts for 2025-03 and 2026-06 include fractions of a million dollars. This change prevents apparent mismatches due to differences in precision and selects a unique integer for comparison even at rounding boundaries. The PDF uses the unit label `[$ millions]`.
 
-対象は同梱の Table 1 と Table 4。2024-11 は `data/`、2025-03 と 2026-06 は `heldout/` の PDF と API スナップショットを用いた。正規化した末尾ラベルの出現数が一致する行は印字順で照合し、列は左からの位置で照合した。値、完全な見出しパス、行パス、列パスの分母は非 null の API 金額セルで、対応のないセルは外れとした。API が null の欄では空欄・ダッシュ・取引なしの記号を一致とした。Table 4 の脚注 `(**) Less than absolute value of $500,000` に従い、`(**)` は丸め前の API 金額の絶対値がこの閾値未満なら一致とした。
+The evaluation covers Table 1 and Table 4 from the bundled files. It used the PDFs and API snapshots for 2024-11 from `data/` and those for 2025-03 and 2026-06 from `heldout/`. Rows whose normalized leaf labels had matching occurrence counts were aligned in printed order. Columns were aligned by position from the left. The denominator for Value, Full header path, Row path, and Column path was the set of non-null API amount cells. Cells without a match counted as misses. For API-null slots, blanks, dashes, and no-transaction markers counted as matches. Following the Table 4 footnote `(**) Less than absolute value of $500,000`, `(**)` counted as a match if the absolute value of the unrounded API amount was below that threshold.
 
-両基準線とも既定設定の `page.find_tables()` を使い、PDF の表題から対象範囲を選んだ。範囲内で行数が最多の抽出片を表本体とした。`PyMuPDF raw` は見出しを抽出時の列位置に対応付ける。`PyMuPDF find_tables` は上から順に、その列にかかる見出しセルの文字をパスとしてつなぐ。結合見出しは抽出されたセルの横幅に含まれる列に付ける。行パスは各行の左端セルの文字で構成する。表を検出できない頁の対象セルは全件を外れとする。
+Both baselines used `page.find_tables()` with its default settings and selected the relevant range using the table titles in the PDF. The extracted fragment with the most rows in that range was used as the table body. `PyMuPDF raw` maps headers to the column positions returned by extraction. `PyMuPDF find_tables` builds each column's path by joining the text of the header cells that cover it, from top to bottom. Merged headers are assigned to the columns that fall within the horizontal span of the extracted cell. Each row path is formed from the text of the leftmost cell in that row. If no table is detected on a page, all target cells on that page count as misses.
 
-保留表の値不一致は、非 null の API 金額に対応付いた保留セルで数えた。PDF 内検査の時点と、評価内で API 照合の結果を加えた時点を記録した。2024-11 は変更前のスクリプトも同じ環境で実行し、両表について従来の 2 方式のスコア、算術検査および保留の件数が一致することを確認した。
+Value mismatches in the hold table were counted among held cells aligned to non-null API amounts. The results were recorded at the PDF-local check stage and again after incorporating the API comparison into the evaluation. The script from before the change was also run for 2024-11 in the same environment. For both tables, the scores for the 2 existing methods, the arithmetic check counts, and the held cell counts matched.
 
 ```sh
 python eval/run.py --month 202411

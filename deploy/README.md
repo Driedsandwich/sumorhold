@@ -1,16 +1,16 @@
-# 無料枠での実行メモ
+# Free-tier deployment notes
 
-Docker ビルドを受け付けるホスティング向けの構成です。登録や公開は行っていません。利用できる事業者、料金枠、メモリやリクエストの上限は未確認です。
+This configuration is for hosting services that support Docker builds.
 
-リポジトリ直下でローカル起動できます。
+Run these commands from the repository root to start the app locally.
 
 ```sh
 docker build -f deploy/Dockerfile -t verified-treasury-tables .
 docker run --rm -p 8000:8000 verified-treasury-tables
 ```
 
-- ホストから `PORT` が渡る場合はその値で待ち受けます。起動確認には `GET /docs` を使えます。
-- HTTP は単一ワーカーで起動します。`POST /tables` の応答に HTML と処理ログが含まれます。後から参照する GET 用のメモリキャッシュは、再起動やインスタンスの切り替えで消えます。
-- サイズ制限は PDF ファイル本体に対して適用します。フォーム全体の上限はホスティング側の設定を確認してください。
-- 同梱 PDF と API スナップショットは評価用です。実行イメージには含めず、デモでは手元の PDF をアップロードします。
-- Docker デーモンへの接続権限がないため、この作業環境でのイメージ構築とコンテナ起動は未確認です。
+- If the host provides `PORT`, the app listens on that port. Use `GET /docs` to check that the app is running.
+- The HTTP server runs with a single worker. The `POST /tables` response includes HTML and a processing log. Restarting the app or switching instances clears the in-memory cache used by subsequent GET requests.
+- The size limit applies to the PDF file itself. Check the hosting provider's settings for the limit on the entire form.
+- The bundled PDFs and API snapshots are for evaluation. The runtime image excludes them. For the demo, upload a local PDF.
+- Docker image build has not been verified in this environment.
