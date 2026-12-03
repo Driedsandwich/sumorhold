@@ -38,7 +38,7 @@ T4_FIELDS = tuple(
                          ("net_rcpt_amt", "Receipts"))
 )
 FIELDS = {1: T1_FIELDS, 4: T4_FIELDS}
-MONTHS = {"202411": "data", "202503": "heldout", "202606": "heldout", "202609": "heldout"}
+MONTHS = {"202411": "data", "202503": "heldout", "202606": "heldout", "202609": "heldout", "202508": "heldout", "202407": "heldout"}
 METHODS = ("Pipeline", "PyMuPDF raw", "PyMuPDF find_tables")
 
 
