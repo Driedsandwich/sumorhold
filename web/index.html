@@ -42,6 +42,7 @@ a { color: var(--focus); text-underline-offset: .2em; }
 .file-input:focus-visible + .file-pick { outline: 2px solid var(--focus); outline-offset: 2px; }
 .file-pick { cursor: pointer; }
 .file-name { font-size: .8rem; color: var(--text-muted); max-width: 14rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tally-legend { margin: .6rem 0 0; font-size: .8rem; line-height: 1.5; color: var(--text-muted); max-width: 72rem; }
 .header-tools { font-size: .8rem; }
 .header-tools a { padding-right: .8rem; border-right: 1px solid var(--surface-strong); }
 .header-tools label { color: var(--text-muted); }
@@ -434,7 +435,7 @@ input[type="file"]::file-selector-button { margin-inline-end: .6rem; cursor: poi
     <div class="brand">{{TOOL_NAME}}</div>
     <div class="header-tools">
       <a id="agent-jump" href="#agent-interface">Agent interfaces</a>
-      <label for="palette">Palette</label>
+      <label for="palette">Color theme</label>
       <select id="palette">
         <option value="1">1 · Margin ink</option>
         <option value="2" selected>2 · Tracing thread</option>
@@ -487,6 +488,7 @@ input[type="file"]::file-selector-button { margin-inline-end: .6rem; cursor: poi
       <p id="result-label" class="result-label"></p>
     </div>
     <div id="tally" class="tally" role="group" aria-label="Filter by cell status"></div>
+    <p class="tally-legend"><strong>Arithmetic checked</strong>: the cell is part of a printed total or difference that adds up within rounding. <strong>Read, unchecked</strong>: read with its headings and location, but no printed total or difference covers it. <strong>Held</strong>: a printed total or difference does not add up, or the number, unit or footnote could not be confirmed. Select a count to filter the list.</p>
     <p id="held-note" class="held-note" role="status" hidden></p>
 
     <section class="cell-section" aria-labelledby="cell-title">
