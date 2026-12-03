@@ -1,6 +1,6 @@
 # Agent run against the MCP tools (2025-08 statement)
 
-The question was written and saved before the run (2026-12-03 17:47:57 +0900). The agent was a general-purpose LLM (claude-sonnet-5-5) given only this repository's MCP tools (`load_statement_file`, `get_cell`, `find_cells`; no file, shell or web tools). Every run is listed.
+The question was written and saved before the run (2026-12-03 17:47:57 +0900). The agent was a general-purpose LLM (claude-sonnet-5-5) connected only to this repository's MCP server. It could see the server's 4 tools and was permitted to call 3 of them (`load_statement_file`, `get_cell`, `find_cells`; `verified_table` was visible but not permitted). It had no file, shell or web tools. Every run is listed.
 
 - Run 1: not counted. The tool-permission flag was passed incorrectly, so the agent received a tool name instead of the question and asked what to look up. No tool was called.
 - Run 2: below. 4 turns, cost USD 0.0206.
