@@ -22,12 +22,12 @@ def llm_rows(answer: str, number: int):
         if r.get("row_header_path"): rows.append(E.OutputRow(tuple(" ".join(x.split()) for x in r["row_header_path"]), cells))
     return rows
 
-def main():
+def main(months=("202503", "202606"), llm_dir=None, suffix=""):
     tot = {"Pipeline (held=hit if right)": [0, 0], "Pipeline (held=miss)": [0, 0], "One-shot LLM (Sonnet 5.5)": [0, 0], "PyMuPDF find_tables": [0, 0]}
-    for month in ("202503", "202606"):
+    for month in months:
         d = ROOT / "heldout"; pdf = (d / f"mts_{month}.pdf").read_bytes()
         tables, _ = process_pdf(pdf); pt = {t.structured.grid.number: t for t in tables}
-        answer = (ROOT / "eval/llm_baseline" / f"answer_{month}.txt").read_text()
+        answer = (Path(llm_dir) if llm_dir else ROOT / "eval/llm_baseline").joinpath(f"answer_{month}{suffix}.txt").read_text()
         with pymupdf.open(stream=pdf, filetype="pdf") as doc:
             regions = E.target_regions(doc)
             for number in E.FIELDS:
@@ -47,8 +47,14 @@ def main():
                     ok = sum(c.value_and_headers_ok and not (held_miss and c.held_before_oracle) for c in checks)
                     tot[key][0] += ok; tot[key][1] += n
                     print(f"{month} Table {number} {key}: {ok}/{n}")
-    print("\n| Method | Both months |\n|---|---:|")
+    print("\n| Method | " + " + ".join(months) + " |\n|---|---:|")
     for k, (a, b) in tot.items(): print(f"| {k} | {a}/{b} ({a/b:.1%}) |")
 
 if __name__ == "__main__":
-    main()
+    import argparse
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--months", nargs="+", default=["202503", "202606"], help="heldout months to compare (scoring unchanged)")
+    ap.add_argument("--llm-dir", default=None, help="folder holding answer_<month><suffix>.txt (default eval/llm_baseline)")
+    ap.add_argument("--suffix", default="", help="answer file suffix, e.g. _r1")
+    a = ap.parse_args()
+    main(tuple(a.months), a.llm_dir, a.suffix)
