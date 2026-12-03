@@ -1,6 +1,6 @@
 # One-shot LLM vs. pipeline — 3 runs per month (generated 2026-12-03 17:20 JST)
 
-Reporting form fixed before reading runs 2–3: llm_baseline FIXED_AT (bare/FIXED_AT.txt). Same prompt (eval/llm_baseline/prompt.txt), model claude-sonnet-5-5 only (checked per run in the stream log), tools=Read, settings not loaded. Scoring = eval/llm_compare.py (value and both header paths must match the Treasury API).
+Reporting form fixed before reading runs 2–3 (eval/llm_baseline/bare/FIXED_AT.txt). Same prompt (eval/llm_baseline/prompt.txt), model claude-sonnet-5-5 only (checked per run in the stream log), tools=Read, settings not loaded. Scoring = eval/llm_compare.py (value and both header paths must match the Treasury API).
 
 ```
 ## 202503 run 1
@@ -50,7 +50,7 @@ Reporting form fixed before reading runs 2–3: llm_baseline FIXED_AT (bare/FIXE
 202609 Table 4 One-shot LLM (Sonnet 5.5): 309/332
 ```
 
-Earlier runs kept for the record: subscription CLI, settings loaded, 1 run each — 202503 358/373, 202606 374/388 (eval/LLM_COMPARE.md); 202609 with the configured advisor model (Fable) mixed in: 410/410 twice (not Sonnet-only).
+Earlier runs kept for the record: subscription CLI, settings loaded, 1 run each — 202503 358/373, 202606 374/388 (eval/LLM_COMPARE.md); 202609 runs in which the CLI also consulted a second, larger model: 410/410 twice (not Sonnet-only).
 
 ## What the misses are (eval/llm_miss_kinds.py)
 

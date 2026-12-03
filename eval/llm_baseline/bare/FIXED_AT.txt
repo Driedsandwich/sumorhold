@@ -1,8 +1,10 @@
-Fixed 2026-12-03 17:17 JST, before the 3-run results were read (the plain 2026-09 run 1, 359/410, had been seen).
-What changed and why: the previous FIXED_AT.txt (2026-12-03 16:26 JST) ran each month once through the command-line agent with user settings loaded. Run that way on 2026-09, the setup also consulted a second, larger model during the run, so neither run was a Sonnet-only comparison (both 410/410; raw_202609_with_advisor*.json). All months are therefore run 3 times each with settings not loaded (--model sonnet, Read tool only, the same prompt.txt).
-Reporting form (decided before reading the results):
-- Report all 9 per-month, per-run numbers; do not pick only the best, worst or average. A range (min to max) may be added.
-- List the two 2026-09 runs that consulted the second model (410/410) in a separate row of the same table. Keep the earlier single runs for 202503 and 202606 (Sonnet only) in separate rows too.
-- Same scoring as before (cells whose value and both heading paths match, divided by cells with an API value; empty or missing LLM cells count as misses). Script: eval/llm_compare.py --months <month> --llm-dir <bare> --suffix _r<k>.
-- Split misses into wrong value / heading path only / footnote-marked cells, and note that the prompt did not ask to separate footnote marks.
-- Do not headline "beats the LLM". Headline the same accuracy plus per-cell provenance, arithmetic checks, identical output per run, and cost.
+Reporting form for the one-shot LLM comparison, fixed 2026-12-03 17:17 JST, before runs 2 and 3 were read (run 1 for 2026-09, 359/410, had been seen).
+
+Why the conditions changed: the first form (2026-12-03 16:26 JST) ran each month once through the CLI with user settings loaded. On 2026-09 that setup also consulted a second, larger model during the run, so it was not a Sonnet-only comparison (both such runs scored 410/410). All months were therefore rerun 3 times with settings not loaded, model claude-sonnet-5-5 only (checked per run in the stream log), tools = Read, same prompt (eval/llm_baseline/prompt.txt).
+
+Reporting rules decided before reading runs 2 and 3:
+- Report all 9 per-month, per-run numbers; do not pick best, worst or average only (a range may be added).
+- List the two non-Sonnet-only 2026-09 runs (410/410) and the earlier single runs separately in the same document.
+- Same scoring as before (value and both header paths must match the Treasury API; empty or missing LLM cells count as misses). Script: eval/llm_compare.py --months <month> --llm-dir eval/llm_baseline/bare --suffix _r<k>.
+- Split misses into value wrong / header path only / footnote-marked cells, and note that the prompt did not ask to separate footnote marks.
+- Do not headline "beats the LLM"; headline the same accuracy plus per-cell provenance, arithmetic checks, identical output per run, and cost.

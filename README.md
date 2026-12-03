@@ -1,66 +1,223 @@
-# Verified Treasury Tables
+# {{NAME}}
 
-米財務省の *Monthly Treasury Statement* の Table 1 と Table 4 を、数値の出典座標と見出しをたどれる JSON と HTML に変換します。同梱の 2024 年 11 月号、2025 年 3 月号、2026 年 6 月号で動作を確認しました。
+{{NAME}} turns U.S. Treasury Monthly Treasury Statement PDFs into accessible, traceable tables and checks their printed totals and differences.
 
-## 処理の流れ
+## Scope
 
-1. `extract/` は PDF のテキストレイヤーから単語と境界矩形を取得します。表題を起点に見出し・明細・注記を分け、数値の右揃えから候補グリッドを組み立てます。数値に付いた数字の脚注は、隣接する PDF スパンの文字サイズ・ベースライン・座標を照合して判別します。元の字句と矩形を保持し、分離を裏付けるスパンを `footnote_evidence` に含めます。
-2. `structure/` はインデントと列の位置から階層を復元します。Table 1 は会計年度と月、Table 4 は分類階層と期間・金額種別を各セルに結び付けます。`[$ millions]` の位置と表記を単位の根拠として保持します。任意の `HeaderProposer` には見出しとインデントを渡し、返された JSON は既存の見出しを指すインデックスとして検証します。提案が無効なら座標による推定に戻ります。標準の HTTP・MCP は決定論的に動作します。
-3. `verify/` は数値構文、単位、脚注、合計と差額を検査します。丸めの注記がある場合は、関係する各金額の表示桁から誤差の上限を求めます。各セルの `arithmetic_checks` に、通過した式の左辺の行・列の見出しパスと配列内の位置、式での役割を記録します。空欄などで式を確かめられない場合は処理ログに残します。不一致は式の左辺のセルを `held` にし、理由と座標を保存します。
-4. `render/` は列見出しのグループを持つ HTML を作り、各データセルから `headers` で該当する行・列の見出し、`aria-describedby` で単位を参照します。セルに状態の文言と配色を付けます。JSON は値、元の文字列、見出しパス、単位、ページ、境界矩形、検査状態を返します。空欄の矩形は推定した列位置です。整数は JSON の数値、小数は精度を保持する文字列です。空欄・ダッシュ・取引なし・脚注による閾値未満は `kind` で区別します。
-5. `eval/run.py` は PDF の処理完了後に同梱 API スナップショットを読みます。API 値と見出しの正解に照らし、PyMuPDF の標準抽出と同じ対象で比較します。API 照合に伴う保留は評価プロセス内で適用します。日常のアップロード処理は PDF 内の根拠を使います。
+The PDF must be a *Monthly Treasury Statement* containing **Table 1** (monthly receipts, outlays, and deficit or surplus) and **Table 4** (receipts by source). Other tables in the statement are ignored. The extractor relies on the supported titles, headings, and layout. It refuses unsupported PDFs and returns a reason, such as a missing table title or a missing Period heading. Each check reports whether the printed amounts agree with a printed total or difference.
 
-表ごとの `status_counts` は次の3状態を集計します。
+## Demo, video, and repository
 
-| `status` | 条件 |
+| Resource | Address |
 | --- | --- |
-| `arithmetic_checked` | 通過した式の左辺または内訳に入り、保留理由がない |
-| `read_unchecked` | 保留理由がなく、通過した式への参加がない |
-| `held` | 保留理由がある |
+| Web demo | `{{DEMO_URL}}` |
+| Walkthrough video | `{{VIDEO_URL}}` |
+| Repository | `{{REPO_URL}}` |
 
-## ローカル実行
+## Why it matters
 
-Python 3.11 以上の環境で、この差分を元の置き場に重ねて `data/` の入力を使います。
+In the PDF, position and indentation tell you what a number means. Copying the text can strip away those cues, leaving an amount without its fiscal period, receipt category, or unit. Screen reader users can encounter the same problem as they move through the table. The HTML associates each data cell with its row and column headings, links to the unit with `aria-describedby`, and displays a text status. The JSON also preserves the PDF page and bounding box so you can trace an amount back to the statement.
+
+## How it works
+
+```mermaid
+flowchart LR
+    PDF["MTS PDF"] --> HTTP["api · HTTP and Web"]
+    PDF --> MCP["mcp_server · stdio"]
+    HTTP --> Extract["extract"]
+    MCP --> Extract
+    Extract --> Structure["structure"]
+    Structure --> Verify["verify"]
+    Verify --> Render["render"]
+    Render --> Output["HTML · JSON · trace"]
+```
+
+**`extract`** reads positioned words from the PDF text layer and builds candidate grids using right-aligned amounts. It separates raised footnote markers from amounts using font size, baseline lift, and proximity, and keeps the original text and evidence.
+
+**`structure`** reconstructs full row and column heading paths from indentation and position and records the printed unit. An optional `HeaderProposer` can suggest relationships. Its proposals must reference existing headings by index. The default path runs without a model call.
+
+**`verify`** parses amounts and checks printed component sums and differences, allowing for rounding when the statement documents it. A passing check records the cell's role and the heading paths of the printed result. A failed check holds the printed result cell and records why.
+
+**`render`** turns the verified cells into HTML and JSON and appends a rendering step to the trace. It groups column headers and uses `headers` to associate data cells with the relevant row and column headings.
+
+**`api`** accepts multipart PDF uploads and returns the tables, HTML, and trace with a result ID. Its interactive documentation provides a browser upload form.
+
+**`mcp_server`** exposes the same pipeline over stdio for MCP clients and returns the tables, HTML, and trace as structured output.
+
+## Cell states
+
+| State | Meaning |
+| --- | --- |
+| `arithmetic_checked` | The cell took part in a printed total or difference that agreed. |
+| `read_unchecked` | The cell was read and no passing printed total or difference covers it. |
+| `held` | A check failed for this cell or the token could not be parsed as a number. The reason and source coordinates are retained. |
+
+## Measured results
+
+A scored cell must match the Treasury Fiscal Data API on its value and both full heading paths. The denominator includes only cells with an API amount. The archived baseline uses PyMuPDF 1.26.7's `find_tables` under the same criterion.
+
+| Month | Role | Pipeline | PyMuPDF `find_tables` | Evaluation |
+| --- | --- | ---: | ---: | --- |
+| 2024-11 | Development | 324/324 | 36/324 | [2024-11](eval/RESULTS_202411.md) |
+| 2025-03 | Held-out, used during the fix | 373/373 | 36/373 | [2025-03](eval/RESULTS_202503.md) |
+| 2026-06 | Held-out, used during the fix | 388/388 | 36/388 | [2026-06](eval/RESULTS_202606.md) |
+| 2026-09 | Held-out, unseen by the coding agent | 410/410 | 36/410 | [2026-09](eval/RESULTS_202609_FRESH.md) |
+| 2025-08 | Fetched after the code was frozen | 381/381 | 36/381 | [2025-08](eval/RESULTS_202508_FRESH.md) |
+| 2024-07 | Fetched after the code was frozen | 378/378 | 36/378 | [2024-07](eval/RESULTS_202407_FRESH.md) |
+
+Before the footnote fix, the pipeline scored 359/373 and held 130 cells in 2025-03, scored 374/388 and held 145 in 2026-06, and scored 395/410 and held 144 in 2026-09. The fix uses font size, baseline lift, and adjacency to separate superscript footnote markers from amounts. [Earlier results](eval/RESULTS.md) · [2026-09 results](eval/RESULTS_202609_FRESH.md)
+
+Cell states below count all pipeline output, including cells with no API amount. For example, 2026-09 had 492 output cells and 410 scored cells.
+
+| Month | `arithmetic_checked` | `read_unchecked` | `held` |
+| --- | ---: | ---: | ---: |
+| 2024-11 | 381 | 18 | 0 |
+| 2025-03 | 447 | 18 | 0 |
+| 2026-06 | 465 | 18 | 0 |
+| 2026-09 | 474 | 18 | 0 |
+| 2025-08 | 471 | 18 | 0 |
+| 2024-07 | 468 | 18 | 0 |
+
+The 18 unchecked cells recur in Table 4 under Individual Income Taxes, in the Withheld, Presidential Election Campaign Fund, and Other rows and the Refunds and Receipts columns for each period. They are outside the printed arithmetic the pipeline checks.
+
+## Comparison with a one-shot LLM
+
+Each month had 3 runs with `claude-sonnet-5-5`, the same prompt asking for values exactly as printed, the Read tool, and no loaded settings. The reporting format was fixed before the results of runs 2 and 3 were read. [Prompt](eval/llm_baseline/prompt.txt) · [Evaluation](eval/LLM_COMPARE_3RUNS.md)
+
+| Month | Pipeline | LLM run 1 | LLM run 2 | LLM run 3 |
+| --- | ---: | ---: | ---: | ---: |
+| 2025-03 | 373/373 | 359/373 | 359/373 | 359/373 |
+| 2026-06 | 388/388 | 388/388 | 374/388 | 388/388 |
+| 2026-09 | 410/410 | 359/410 | 371/410 | 386/410 |
+
+Two earlier 2026-09 runs were not Sonnet-only (the CLI also consulted a second, larger model during the run) and both scored 410/410. They are reported here and excluded from the table, which lists Sonnet-only runs.
+
+Reading accuracy was close. Every value miss across the 9 runs came from a superscript footnote mark copied as requested, such as `¹526,812`. Header-path-only misses occurred in 2026-09, with 36, 24, and 9 per run as some `Total --` rows moved between parent headings. The pipeline separates footnote marks, ties cells to page coordinates, checks printed arithmetic, and runs without a model call. The recorded 2026-09 JSON had the same SHA-256 hash across 3 runs, with prefix `0a34bf04bce2046a`. [Comparison notes](eval/LLM_COMPARE_3RUNS.md)
+
+## Try it
+
+**Web.** Open `{{DEMO_URL}}` and upload a supported statement to get the tables, accessible HTML, and step trace. For a local browser upload, open [the interactive API docs](http://localhost:8765/docs), choose `POST /tables`, and upload the bundled example PDF.
+
+**HTTP.** Send the PDF as the multipart field `file`. The response includes `id`, `tables`, `html`, and `trace`.
 
 ```sh
-python -m venv .venv
+curl --noproxy localhost --fail-with-body -F 'file=@data/mts_202411.pdf' http://localhost:8765/tables
+```
+
+**MCP.** In a client that accepts an `mcpServers` configuration, replace the example paths with absolute paths to your virtual environment's Python and the server script. Call `verified_table` with the base64-encoded PDF in `pdf_base64`. It returns `tables`, `html`, and `trace`.
+
+```json
+{
+  "mcpServers": {
+    "treasury-tables": {
+      "command": "/absolute/path/to/repo/.venv/bin/python",
+      "args": ["/absolute/path/to/repo/mcp_server.py"]
+    }
+  }
+}
+```
+
+**One JSON cell.** This is the first arithmetic-checked number emitted for Table 1 of the [bundled July statement](heldout/mts_202407.pdf). The coordinates are PDF points from the top left of the unrotated page, and page numbering starts at one.
+
+```json
+{
+  "value": 318500,
+  "kind": "number",
+  "source_text": "318,500",
+  "footnote": null,
+  "footnote_evidence": null,
+  "row_header_path": [
+    "FY 2023",
+    "October"
+  ],
+  "column_header_path": [
+    "Receipts"
+  ],
+  "unit": "millions of U.S. dollars",
+  "page": 5,
+  "bbox": [
+    291.552978515625,
+    59.675010681152344,
+    316.8509826660156,
+    69.29301452636719
+  ],
+  "bbox_kind": "text",
+  "status": "arithmetic_checked",
+  "reasons": [],
+  "arithmetic_checks": [
+    {
+      "description": "Stated total vs component sum",
+      "role": "component",
+      "total_row_index": 13,
+      "total_column_index": 0,
+      "total_row_header_path": [
+        "FY 2023",
+        "Year-to-Date"
+      ],
+      "total_column_header_path": [
+        "Receipts"
+      ]
+    },
+    {
+      "description": "Deficit/surplus vs outlays less receipts",
+      "role": "component",
+      "total_row_index": 1,
+      "total_column_index": 2,
+      "total_row_header_path": [
+        "FY 2023",
+        "October"
+      ],
+      "total_column_header_path": [
+        "Deficit/Surplus (-)"
+      ]
+    }
+  ]
+}
+```
+
+## Run locally and reproduce the scores
+
+From the repository root, create and activate an environment, install dependencies, run the tests, and start the HTTP server.
+
+```sh
+python3 -m venv .venv
 . .venv/bin/activate
 python -m pip install -r requirements-dev.txt
 python -m pytest
-python eval/run.py > eval/RESULTS.md
-uvicorn api.main:app --host 127.0.0.1 --port 8000
+python -m uvicorn api.main:app --host localhost --port 8765
 ```
 
-別の端末からアップロードします。応答の `html` を HTML ファイルに保存してブラウザで開けます。`trace` には抽出・構造推定・検査・出力のログがあります。`/docs` からもアップロードできます。
+With the environment active, run the offline scorer against the bundled PDFs and API snapshots.
 
 ```sh
-curl --fail-with-body -F 'file=@data/mts_202411.pdf' http://127.0.0.1:8000/tables
+for month in 202411 202503 202606 202609 202508 202407; do
+  python eval/run.py --month "$month"
+done
 ```
 
-- `POST /tables` は multipart の `file` を受け取り、結果 ID、両表、完成した `html`、手順の配列 `trace` を1回の応答で返します。
-- 対象外の PDF には HTTP 422 を返します。`detail` に `code` と `message` があり、表題が不足する場合は `missing_tables` に表番号が入ります。容量超過は HTTP 413 です。
-- `GET /tables/{id}.html` は読み上げ用の見出しを関連付けた HTML を返します。
-- `GET /trace/{id}` は採用した見出し推定方法、単位の根拠、検査の通過・失敗・スキップ、保留数を返します。
-- MCP クライアントでは起動コマンドに仮想環境の Python、引数に `mcp_server.py` の絶対パスを指定します。stdio の `verified_table` に `pdf_base64` として PDF を渡すと、HTTP と同じ `tables`、`html`、`trace` が構造化 JSON で返ります。
+Rescore the saved Sonnet responses locally. These commands make no model calls.
 
-このコアはテキストレイヤーのある対応レイアウトを対象とします。OCR、別の表形式、見出しをまたぐ複数ページの表、永続化は未実装です。PDF の上限は 10 MiB・100 ページです。後から参照する GET のために、直近 16 件をメモリに保持します。コンテナ構成は [deploy/README.md](deploy/README.md) にあります。
+```sh
+for run in _r1 _r2 _r3; do
+  for month in 202503 202606 202609; do
+    python eval/llm_compare.py --months "$month" --llm-dir eval/llm_baseline/bare --suffix "$run"
+  done
+done
+```
 
-## データと使用部品の出典
+## Limits
 
-- PDF は U.S. Department of the Treasury の *Monthly Treasury Statement* です。同梱ファイルを使っています。 [2024年11月](data/mts_202411.pdf) · [2025年3月](heldout/mts_202503.pdf) · [2026年6月](heldout/mts_202606.pdf)
-- 評価用 JSON は U.S. Treasury Fiscal Data の Monthly Treasury Statement Table 1・Table 4 スナップショットです。 [2024年11月](data/) · [2025年3月と2026年6月](heldout/) · [Fiscal Data API](https://api.fiscaldata.treasury.gov)
-- 座標付きのテキスト取得と標準表抽出ベースラインには Artifex の PyMuPDF を使用しています。 [PyMuPDF](https://github.com/pymupdf/PyMuPDF)
-- HTTP API とフォーム処理には FastAPI、Starlette、python-multipart を使用し、ASGI サーバーは Uvicorn です。 [FastAPI](https://github.com/fastapi/fastapi) · [Starlette](https://github.com/encode/starlette) · [python-multipart](https://github.com/Kludex/python-multipart) · [Uvicorn](https://github.com/Kludex/uvicorn)
-- MCP は公式 Python SDK、入出力と見出し提案の検証は Pydantic です。 [MCP Python SDK](https://github.com/modelcontextprotocol/python-sdk) · [Pydantic](https://github.com/pydantic/pydantic)
-- テストには pytest と HTTPX、コンテナベースには Python の公式イメージを使用しています。 [pytest](https://docs.pytest.org/) · [HTTPX](https://github.com/encode/httpx) · [Python Docker Official Image](https://github.com/docker-library/python)
+- Only MTS Tables 1 and 4 in the supported text layout are in scope. The parser needs a PDF text layer, and layout changes may cause an upload to be refused.
+- The Treasury API is derived from the same statements. Agreement measures extraction and heading association. The arithmetic checks cover relationships among the printed amounts.
+- The evaluation covers 6 months from 2024-07 through 2026-09. The pipeline held no cells on those statements. The `mutated_total` test demonstrates a hold on an altered copy of a statement with a changed printed total.
 
-<details>
-<summary>検証環境に入った間接依存の出典</summary>
+## AI tool disclosure
 
-- [annotated-doc](https://github.com/fastapi/annotated-doc) · [annotated-types](https://github.com/annotated-types/annotated-types) · [anyio](https://github.com/agronholm/anyio) · [attrs](https://www.attrs.org/) · [certifi](https://github.com/certifi/python-certifi) · [cffi](https://github.com/python-cffi/cffi)
-- [click](https://github.com/pallets/click/) · [cryptography](https://github.com/pyca/cryptography/) · [h11](https://github.com/python-hyper/h11) · [httpcore](https://github.com/encode/httpcore) · [httpx-sse](https://github.com/florimondmanca/httpx-sse) · [idna](https://github.com/kjd/idna)
-- [iniconfig](https://github.com/pytest-dev/iniconfig) · [jsonschema](https://github.com/python-jsonschema/jsonschema) · [jsonschema-specifications](https://github.com/python-jsonschema/jsonschema-specifications) · [opentelemetry-api](https://github.com/open-telemetry/opentelemetry-python) · [packaging](https://github.com/pypa/packaging) · [pluggy](https://github.com/pytest-dev/pluggy)
-- [pycparser](https://github.com/eliben/pycparser) · [pydantic-settings](https://github.com/pydantic/pydantic-settings) · [pydantic_core](https://github.com/pydantic/pydantic/tree/main/pydantic-core) · [Pygments](https://github.com/pygments/pygments) · [PyJWT](https://github.com/jpadilla/pyjwt) · [python-dotenv](https://github.com/theskumar/python-dotenv)
-- [referencing](https://github.com/python-jsonschema/referencing) · [rpds-py](https://github.com/crate-py/rpds) · [sse-starlette](https://github.com/sysid/sse-starlette) · [typing-inspection](https://github.com/pydantic/typing-inspection) · [typing_extensions](https://github.com/python/typing_extensions)
+AI assistance was used for these kinds of work: drafting the core code and the footnote fix from written specifications, writing tests, reviewing diffs, running and summarizing the measurements, drafting documentation, and proposing and blind-scoring candidate names. The scope, the design decisions, and every reported number were checked against script output before they were written here. The one-shot LLM in the comparison section is a measured baseline, not part of the build.
 
-</details>
+## Sources and license
+
+- The U.S. Treasury Monthly Treasury Statement PDFs and Fiscal Data API snapshots are U.S. government works. The inputs used for evaluation are included. [Development inputs](data/) · [Held-out inputs](heldout/) · [Fiscal Data API](https://api.fiscaldata.treasury.gov)
+- Built with Python, FastAPI, Uvicorn, Pydantic, PyMuPDF, the MCP Python SDK, pytest, and Docker. [Dependencies](requirements.txt) · [Development dependencies](requirements-dev.txt) · [Container setup](deploy/README.md)
+- PyMuPDF is dual-licensed under GNU AGPL 3.0 or an Artifex commercial license. This repository uses the AGPL option and is released under AGPL-3.0. [PyMuPDF](https://github.com/pymupdf/PyMuPDF) · [LICENSE](LICENSE)
+- [日本語の README](docs/README.ja.md)
