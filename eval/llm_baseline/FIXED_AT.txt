@@ -1,3 +1,4 @@
-Fixed 2026-12-03 16:26 JST, before the results were read.
-Model: Sonnet, run through a command-line agent with the Read tool only, in an empty folder holding only the table pages of the PDF; once per month. Prompt: prompt.txt.
-Scoring: cells whose value and both heading paths match, divided by cells with an API value. Cells the pipeline holds count as misses (same as the main evaluation). Empty or missing LLM cells count as misses.
+Fixed 2026-12-03 16:26 JST, before the results were read (first form of the one-shot LLM comparison).
+Model: Sonnet, run once per month through a command-line agent with the Read tool only, in an empty folder holding only the table pages of the PDF. Prompt: prompt.txt.
+Scoring: cells whose value and both heading paths match, divided by cells with an API value. Cells the pipeline holds count as misses (same rule as the main evaluation). Empty or missing LLM cells count as misses.
+This first form was superseded by bare/FIXED_AT.txt (3 runs per month, settings not loaded), because on 2026-09 the run also consulted a second, larger model.

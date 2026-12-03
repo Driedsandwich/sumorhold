@@ -39,4 +39,4 @@ Input `heldout/mts_202407.pdf` and matching API snapshots. PyMuPDF 1.26.7.
 | --- | ---: | ---: | ---: | ---: | ---: |
 | PDF-local | 0 | 0 | 0 | 0 | 0 |
 | After offline API checks | 0 | 0 | 0 | 0 | 0 |
-Inputs fetched from the official Treasury sources on 2026-12-03 at 17:21 JST, after the last change to the pipeline code (commit ee82e0d, 17:02 JST).
+Inputs fetched from the official Treasury sources on 2026-12-03 at 17:21 JST, after the last change to the pipeline code (17:02 JST). The extract, structure, verify and render code and pipeline.py have not changed since these months were fetched (git history); later commits added interfaces and documentation only.
