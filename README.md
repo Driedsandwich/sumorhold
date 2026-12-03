@@ -24,6 +24,7 @@ In the PDF, position and indentation tell you what a number means. Copying the t
 flowchart LR
     PDF["MTS PDF"] --> HTTP["api · HTTP and Web"]
     PDF --> MCP["mcp_server · stdio"]
+    Month["Month YYYYMM"] --> HTTP
     HTTP --> Extract["extract"]
     MCP --> Extract
     Extract --> Structure["structure"]
@@ -40,9 +41,11 @@ flowchart LR
 
 **`render`** turns the verified cells into HTML and JSON and appends a rendering step to the trace. It groups column headers and uses `headers` to associate data cells with the relevant row and column headings.
 
-**`api`** accepts multipart PDF uploads and returns the tables, HTML, and trace with a result ID. Its interactive documentation provides a browser upload form.
+**`api`** accepts multipart PDF uploads and returns the tables, HTML, and trace with a result ID. Its interactive documentation provides a browser upload form. It also answers lookups by month: given `YYYYMM`, the server builds the official Treasury PDF address itself (it accepts no other URL), rebuilds the tables, and returns a short summary, one cell, or a search result.
 
-**`mcp_server`** exposes the same pipeline over stdio for MCP clients and returns the tables, HTML, and trace as structured output.
+**`agent`** gives agents small answers instead of whole tables: a per-table summary, one cell by exact row and column heading paths (with value, printed text, unit, page, box, state, and the checks it passed), and a heading search. A path that does not match exactly is refused with up to 5 candidate paths; the tool never picks a near match on its own.
+
+**`mcp_server`** exposes the same pipeline over stdio for MCP clients: `load_statement_file` (a local PDF path), `get_cell`, `find_cells`, and the original whole-result tool `verified_table`.
 
 ## Cell states
 
@@ -104,12 +107,23 @@ Reading accuracy was close. Every value miss across the 9 runs came from a super
 curl --noproxy localhost --fail-with-body -F 'file=@data/mts_202411.pdf' http://localhost:8765/tables
 ```
 
-**MCP.** In a client that accepts an `mcpServers` configuration, replace the example paths with absolute paths to your virtual environment's Python and the server script. Call `verified_table` with the base64-encoded PDF in `pdf_base64`. It returns `tables`, `html`, and `trace`.
+**Lookup by month.** The demo fetches the official statement for the month you name.
+
+```sh
+curl "{{DEMO_URL}}/statements/202508/summary"
+curl -G "{{DEMO_URL}}/statements/202508/cell" \
+  --data-urlencode "table=1" --data-urlencode "row_path=FY 2025" \
+  --data-urlencode "row_path=August" --data-urlencode "column_path=Receipts"
+```
+
+The cell answer for that request is `344315` (printed `344,315`, millions of U.S. dollars, page 5, `arithmetic_checked`). Typed errors and status codes are listed in [the agent interface notes](docs/AGENT_INTERFACE.md).
+
+**MCP.** In a client that accepts an `mcpServers` configuration, replace the example paths with absolute paths to your virtual environment's Python and the server script. Call `load_statement_file` with a local PDF path, then `get_cell` or `find_cells` with the returned `statement_id`. `verified_table` still returns the whole result (`tables`, `html`, `trace`) from a base64-encoded PDF.
 
 ```json
 {
   "mcpServers": {
-    "treasury-tables": {
+    "mts-tables": {
       "command": "/absolute/path/to/repo/.venv/bin/python",
       "args": ["/absolute/path/to/repo/mcp_server.py"]
     }
