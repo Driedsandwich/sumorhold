@@ -598,7 +598,7 @@ input[type="file"]::file-selector-button { margin-inline-end: .6rem; cursor: poi
       <p>No upload needed, and free: the server downloads the public Treasury PDF for the month you pick.</p>
       <div id="altered-option" class="altered-option" hidden>
         <button id="try-altered" type="button" class="button" aria-describedby="altered-hint">Try an altered copy</button>
-        <p id="altered-hint">See which cells are held when one printed total in the August 2025 statement is changed.</p>
+        <p id="altered-hint">See which cells are held (cannot be confirmed) when one printed total in the August 2025 statement is changed.</p>
       </div>
     </form>
     <form id="upload-form" enctype="multipart/form-data">
@@ -609,7 +609,7 @@ input[type="file"]::file-selector-button { margin-inline-end: .6rem; cursor: poi
         <span id="pdf-file-name" class="file-name" aria-live="polite">No file chosen</span>
         <button class="button" type="submit">Process PDF</button>
       </div>
-      <p id="upload-note">The PDF is sent to this server for processing. Use the per-cell trace in the results to locate each number on its PDF page. The server keeps the result page and the processing trace in memory for the last {{MAX_RESULTS}} results, until the server restarts.</p>
+      <p id="upload-note">The PDF is sent to this server for processing. Open a row in the results to see each number's place on its PDF page. The server keeps the result page and the processing trace in memory for the {{MAX_RESULTS}} most recent results, until the server restarts.</p>
     </form>
   </section>
   <p id="sample-note" class="feedback sample-note" hidden>Offline sample · November 2024 Treasury PDF</p>
@@ -624,7 +624,7 @@ input[type="file"]::file-selector-button { margin-inline-end: .6rem; cursor: poi
       <p id="result-label" class="result-label"></p>
     </div>
     <div id="tally" class="tally" role="group" aria-label="Filter by cell status"></div>
-    <p class="tally-legend"><strong>Arithmetic checked</strong> means the cell is the result or one of the parts in a printed total or difference that agrees within the rounding allowance. <strong>Read, unchecked</strong> means the cell was read with its headings and location, and no printed total or difference covers it. <strong>Held</strong> means a printed total or difference does not agree, or the number, unit or footnote could not be confirmed. Click a count to show only those cells.</p>
+    <p class="tally-legend"><strong>Arithmetic checked</strong> means the cell is the result or one of the parts in at least one printed total or difference that agrees within the rounding allowance. <strong>Read, unchecked</strong> means the cell was read with its headings and location, and no printed total or difference covers it. <strong>Held</strong> means a printed total or difference does not agree, or the number, unit or footnote could not be confirmed; held comes first, so a held cell may also list checks that passed. Click a count to show only those cells.</p>
     <p id="held-note" class="held-note" role="status" hidden></p>
 
     <section class="cell-section" aria-labelledby="cell-title">
@@ -658,7 +658,7 @@ input[type="file"]::file-selector-button { margin-inline-end: .6rem; cursor: poi
         <section>
           <h3>HTTP endpoints</h3>
           <p class="agent-note">Base URL <code id="http-origin"></code></p>
-          <p class="agent-note">Use a six-digit Treasury month (YYYYMM) wherever the path contains <code>{yyyymm}</code>.</p>
+          <p class="agent-note">Use a six-digit Treasury month (YYYYMM) wherever the path contains <code>{yyyymm}</code>. Any month from 201501 to the current month can be requested; the six months listed on this page are the ones tested.</p>
           <ul class="interfaces" id="http-interfaces"></ul>
           <div class="example-heading" id="curl-example-heading"><h4>Look up August 2025 Receipts with curl</h4></div>
           <pre tabindex="0"><code id="curl-example"></code></pre>
@@ -673,9 +673,11 @@ input[type="file"]::file-selector-button { margin-inline-end: .6rem; cursor: poi
         </section>
         <section>
           <h3>MCP tools</h3>
+          <p class="agent-note">The MCP server runs on your own machine and reads PDF files from it; the HTTP API above is the hosted demo.</p>
           <ul class="interfaces" id="mcp-interfaces"></ul>
           <div class="example-heading" id="mcp-config-heading"><h4>MCP client configuration</h4></div>
-          <p class="agent-note">Replace both paths with absolute paths on the machine running the client.</p>
+          <p class="agent-note">From a copy of the repository: python3 -m venv .venv, then .venv/bin/pip install -r requirements.txt.</p>
+          <p class="agent-note">Replace the two paths in the example (the Python in .venv and mcp_server.py) with absolute paths on the machine running the client.</p>
           <pre tabindex="0"><code id="mcp-config">{
   "mcpServers": {
     "{{TOOL_NAME}}": {
@@ -691,6 +693,14 @@ input[type="file"]::file-selector-button { margin-inline-end: .6rem; cursor: poi
   "table": 1,
   "row_path": ["FY 2025", "August"],
   "column_path": ["Receipts"]
+}</code></pre>
+          <div class="example-heading"><h4>Returned cell excerpt</h4></div>
+          <pre tabindex="0"><code id="mcp-cell-response">{
+  "value": 344315,
+  "source_text": "344,315",
+  "unit": "millions of U.S. dollars",
+  "page": 5,
+  "status": "arithmetic_checked"
 }</code></pre>
         </section>
       </div>
@@ -716,7 +726,7 @@ const statuses = {
 };
 const stateKeys = [...Object.keys(statuses), "all"];
 const refusalHeadings = {
-  missing_supported_tables: "This PDF is not a Monthly Treasury Statement",
+  missing_supported_tables: "This PDF could not be read as a Monthly Treasury Statement",
   invalid_pdf: "This file could not be opened as a PDF",
   encrypted_pdf: "This PDF requires a password",
   pdf_too_many_pages: "This PDF has too many pages",
@@ -1008,7 +1018,42 @@ function plainReason(reason, unit) {
   return "The printed " + target + " " + formatDecimal(printedInteger, printedPlaces)
     + " does not equal " + calculation + ", " + formatDecimal(calculatedInteger, calculatedPlaces)
     + (unit ? " (" + unit + ")" : "") + ": a difference of " + difference
-    + ", more than the " + formatDecimal(...decimalParts(tolerance)) + " allowed for rounding.";
+    + ", more than the " + formatDecimal(...decimalParts(tolerance)) + " allowed for rounding (half a unit for each printed number in the check).";
+}
+
+function exactEquationLine(peers, difference) {
+  if (!peers || peers.some(peer => peer.cell.value === null || peer.cell.value === undefined
+      || !/^-?(?:\d+)(?:\.\d+)?$/.test(String(peer.cell.value)))) return null;
+  const parsed = peers.map(peer => ({ peer, parts: decimalParts(String(peer.cell.value)) }));
+  const places = Math.max(...parsed.map(item => item.parts[1]));
+  const aligned = parsed.map(({ peer, parts: [integer, scale] }) => ({
+    peer, value: integer * 10n ** BigInt(places - scale),
+  }));
+  const target = aligned.find(item => item.peer.role === "total");
+  const components = aligned.filter(item => item.peer.role === "component");
+  if (!target || components.length === 0) return null;
+  let printed = target.value;
+  let calculated;
+  if (difference) {
+    const minuend = aligned.find(item => item.peer.cell.column_header_path.at(-1) === difference.columns[0][0]);
+    const subtrahend = aligned.find(item => item.peer.cell.column_header_path.at(-1) === difference.columns[1][0]);
+    const printedTarget = aligned.find(item => item.peer.cell.column_header_path.at(-1) === difference.columns[2][0]);
+    if (!minuend || !subtrahend || !printedTarget) return null;
+    printed = printedTarget.value;
+    calculated = minuend.value - subtrahend.value;
+  } else {
+    calculated = components.reduce((sum, item) => sum + item.value, 0n);
+  }
+  const delta = printed - calculated;
+  const amount = value => formatDecimal(value, places);
+  const differenceText = amount(delta < 0n ? -delta : delta);
+  if (difference) {
+    return difference.calculation[0].toUpperCase() + difference.calculation.slice(1) + ": "
+      + amount(calculated) + "; printed " + amount(printed) + "; difference "
+      + differenceText + ", within rounding.";
+  }
+  return "Parts add up to " + amount(calculated) + "; printed " + amount(printed)
+    + "; difference " + differenceText + ", within rounding.";
 }
 
 function appendCheckAmount(container, cell, selected) {
@@ -1053,7 +1098,8 @@ function differenceTable(peers, selected, columns) {
 
 function checksCard({ cell, equations }, comparePage) {
   const held = cell.status === "held";
-  const { panel } = card(held ? "Why this cell is held" : "Passed arithmetic checks", "checks-card");
+  const hasChecks = cell.arithmetic_checks.length > 0;
+  const { panel } = card(held ? "Why this cell is held" : hasChecks ? "Passed arithmetic checks" : "Arithmetic checks", "checks-card");
   if (held) {
     if (result.altered) {
       panel.append(element("p", "held-altered", "Demonstration copy. August 2025 Year-to-Date Receipts changed from "
@@ -1070,14 +1116,15 @@ function checksCard({ cell, equations }, comparePage) {
     panel.append(element("p", "check-message muted", message));
     return panel;
   }
-  if (held) panel.append(element("p", "check-title checks-subhead", "Passed arithmetic checks"));
+  if (held) panel.append(element("p", "check-title checks-subhead", "Checks on this cell that passed"));
   const list = element("ul", "checks");
   for (const check of cell.arithmetic_checks) {
     const item = element("li");
     const peers = equations.get(equationKey(check));
     const difference = differences[check.description];
-    item.append(element("span", "check-title", difference?.title || "Printed total = sum of its parts"),
-                element("span", "check-pass", "within rounding"));
+    item.append(element("span", "check-title", difference?.title || "Printed total = sum of its parts"));
+    const line = exactEquationLine(peers, difference);
+    item.append(element("span", "check-pass", line || "within rounding"));
     const path = difference ? cell.column_header_path.slice(0, -1) : cell.column_header_path;
     if (path.length) {
       const context = element("p", "check-context");
@@ -1425,9 +1472,9 @@ addInterfaces("http-interfaces", [
 addInterfaces("mcp-interfaces", [
   ["load_statement_file", "Pass a local PDF path to get a statement_id and the table header paths."],
   ["get_cell", "Pass statement_id, table, row_path and column_path to look up one cell."],
-  ["get_source_image", "Pass statement_id, page and bbox to get a PNG crop with the cell highlighted."],
+  ["get_source_image", "Pass statement_id, page and bbox to get a PNG crop with the cell highlighted; page and bbox come from the get_cell result."],
   ["find_cells", "Pass statement_id and query to find up to ten cells by their heading words."],
-  ["verified_table", "Pass pdf_base64 to get the whole result, including unchecked and held cells."],
+  ["verified_table", "Pass pdf_base64 (the PDF file's bytes, base64-encoded) to get the whole result, including unchecked and held cells."],
 ]);
 addExampleCopy("curl-example", "curl example");
 addExampleCopy("mcp-config", "MCP client configuration");
