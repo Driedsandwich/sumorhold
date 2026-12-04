@@ -189,15 +189,15 @@ def test_home_has_supported_scope_and_month_choices():
                 assert f'name="month" type="radio" value="{month}"' in response.text
             assert 'value="202508" checked' in response.text
             upload_note = (
-                "The PDF is sent to this server for processing. "
-                "The server does not store the PDF or its page images; the page images come back only in the reply to this upload. "
-                "For each upload or altered copy, the server keeps two things in memory: a result page with the tables "
+                "The PDF is sent to this server for processing. The server does not save the PDF or its page images. "
+                "This page asks for the page images, and they come back only in the reply to this upload. "
+                "For each upload or altered copy, the server does keep two things, in memory only: a result page with the tables "
                 "(no page images) and the processing trace (the record of each processing step). "
                 f"It keeps them for the {main.MAX_RESULTS} most recent uploads and altered copies across all users, "
                 "drops older ones, and loses all of them when it restarts. "
                 "The result page and the trace each have an address with a random ID. "
-                "The server sends these addresses only in its reply to the request (as html_path and trace_path over HTTP); "
-                "this page does not show them. Anyone who has an address can open it."
+                "The server sends these addresses only in its reply to the upload (HTTP API users get them as html_path and trace_path); "
+                "this page does not show them. Anyone who has one of these addresses can open the result page or trace it points to."
             )
             assert f'<p id="upload-note">{upload_note}</p>' in response.text
 
