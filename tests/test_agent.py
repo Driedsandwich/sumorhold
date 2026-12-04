@@ -189,7 +189,7 @@ def test_home_has_supported_scope_and_month_choices():
                 assert f'name="month" type="radio" value="{month}"' in response.text
             assert 'value="202508" checked' in response.text
             assert f"In memory, the server keeps the result page and the processing trace (the record of each processing step) for the {main.MAX_RESULTS} most recent uploads and altered copies, counted across all users." in response.text
-            assert "Older ones are dropped, and all are lost when the server restarts." in response.text
+            assert "The result page kept in memory has the tables but no page images. Older ones are dropped, and all are lost when the server restarts." in response.text
             assert "Each result page and each trace opens only at its own address, which contains a random ID that is sent back only to whoever made the request." in response.text
 
     asyncio.run(check())
