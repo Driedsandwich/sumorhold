@@ -53,9 +53,9 @@ flowchart LR
 
 | State | Meaning |
 | --- | --- |
-| `arithmetic_checked` | The cell took part in a printed total or difference that agreed. |
-| `read_unchecked` | The cell was read and no passing printed total or difference covers it. |
-| `held` | A check failed for this cell or the token could not be parsed as a number. The reason and source coordinates are retained. |
+| `arithmetic_checked` | At least one printed total or difference that includes the cell, as the total or as a part, agreed with its parts. This checks the printed arithmetic, not the value against another source. |
+| `read_unchecked` | The cell, printed or blank, was read with its headings and location, but no check on it passed. A blank cell has no number, so a check that needs it is not run. |
+| `held` | The cell is a printed total or difference that did not agree with its parts (the parts keep the status their other checks give). A cell is also held if its text could not be read as a number, a blank, a dash or a known mark, if the table's unit is missing, conflicting or unsupported, or if a mark such as `(**)` lacks its footnote in the table's notes. The reasons and source coordinates are kept. |
 
 ## Measured results
 
@@ -70,7 +70,7 @@ A scored cell must match the Treasury Fiscal Data API on its value and both full
 | 2025-08 | Fetched after the code was frozen | 381/381 | 36/381 | [2025-08](eval/RESULTS_202508_FRESH.md) |
 | 2024-07 | Fetched after the code was frozen | 378/378 | 36/378 | [2024-07](eval/RESULTS_202407_FRESH.md) |
 
-Before the footnote fix, the pipeline scored 359/373 and held 130 cells in 2025-03, scored 374/388 and held 145 in 2026-06, and scored 395/410 and held 144 in 2026-09. The fix uses font size, baseline lift, and adjacency to separate superscript footnote markers from amounts. [Earlier results](eval/RESULTS.md) · [2026-09 results](eval/RESULTS_202609_FRESH.md)
+Before the footnote fix, the pipeline scored 359/373 and held 130 of 510 cells read in 2025-03, scored 374/388 and held 145 of 528 in 2026-06, and scored 395/410 and held 144 of 543 in 2026-09 (the fix now reads 465, 483 and 492 cells in those months and holds none). The fix uses font size, baseline lift, and adjacency to separate superscript footnote markers from amounts. [Earlier results](eval/RESULTS.md) · [2026-09 results](eval/RESULTS_202609_FRESH.md)
 
 Cell states below count all pipeline output, including cells with no API amount. For example, 2026-09 had 492 output cells and 410 scored cells.
 
@@ -83,7 +83,7 @@ Cell states below count all pipeline output, including cells with no API amount.
 | 2025-08 | 471 | 18 | 0 |
 | 2024-07 | 468 | 18 | 0 |
 
-The 18 `read_unchecked` cells are the same positions every month: Table 4, Individual Income Taxes, the Withheld, Presidential Election Campaign Fund, and Other rows, in the Refunds and Receipts columns of each period. Nothing is printed there (the JSON marks them `kind: "blank"`, and the Treasury API has no value for them either); those rows print only Gross Receipts. Every printed entry in Tables 1 and 4 of these 6 months, including `(**)` and `--` marks, took part in a printed total or difference that held.
+The 18 `read_unchecked` cells are the same positions every month: Table 4, Individual Income Taxes, the Withheld, Presidential Election Campaign Fund, and Other rows, in the Refunds and Receipts columns of each period. Nothing is printed there (the JSON marks them `kind: "blank"`, and the Treasury API has no value for them either); those rows print only Gross Receipts. A check that needs one of these blanks is not run (2025-08 skips 15 such checks), so no check on them passes. Every printed entry in Tables 1 and 4 of these 6 months, including `(**)` and `--` marks, took part in a printed total or difference that agreed.
 
 ## Comparison with a language model given one prompt
 
