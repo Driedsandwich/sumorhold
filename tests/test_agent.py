@@ -191,11 +191,13 @@ def test_home_has_supported_scope_and_month_choices():
             upload_note = (
                 "The PDF is sent to this server for processing. "
                 "The server does not store the PDF or its page images; the page images come back only in the reply to this upload. "
-                "In memory, the server keeps a result page with the tables (no page images) and the processing trace "
-                f"(the record of each processing step) for the {main.MAX_RESULTS} most recent uploads and altered copies, "
-                "counted across all users; older ones are dropped, and all of them are lost when the server restarts. "
-                "Each has an address with a random ID that is sent only in the reply to the request that made it "
-                "(as html_path and trace_path over HTTP; this page does not show them). Anyone with the address can open it."
+                "For each upload or altered copy, the server keeps two things in memory: a result page with the tables "
+                "(no page images) and the processing trace (the record of each processing step). "
+                f"It keeps them for the {main.MAX_RESULTS} most recent uploads and altered copies across all users, "
+                "drops older ones, and loses all of them when it restarts. "
+                "The result page and the trace each have an address with a random ID. "
+                "The server sends these addresses only in its reply to the request (as html_path and trace_path over HTTP); "
+                "this page does not show them. Anyone who has an address can open it."
             )
             assert f'<p id="upload-note">{upload_note}</p>' in response.text
 
