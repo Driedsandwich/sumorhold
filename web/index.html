@@ -1158,8 +1158,16 @@ function differenceTable(peers, selected, columns) {
   return table;
 }
 
+function isAlteredCell({ cell, table }) {
+  const altered = result.altered;
+  const same = (a, b) => a.length === b.length && a.every((part, index) => part === b[index]);
+  return Boolean(altered) && table.number === altered.table && same(cell.row_header_path, altered.row_path)
+    && same(cell.column_header_path, altered.column_path);
+}
+
 function alteredPartsSummary(entry) {
   const { cell, table } = entry;
+  if (!isAlteredCell(entry)) return null;
   const prefix = cell.row_header_path.slice(0, -1);
   const parts = entries.filter(({ cell: peer, table: peerTable }) => peerTable === table
     && peer.column_header_path.join("\u0000") === cell.column_header_path.join("\u0000")

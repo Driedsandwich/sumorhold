@@ -132,6 +132,15 @@ def test_home_refusal_hides_the_previous_result_section():
     assert "result = null;" in intake and "entries = [];" in intake
 
 
+def test_home_altered_parts_sentence_only_on_the_changed_cell():
+    page = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
+    summary = page.split("function alteredPartsSummary(entry) {", 1)[1].split("\n}\n", 1)[0]
+    changed = page.split("function isAlteredCell({ cell, table }) {", 1)[1].split("\n}\n", 1)[0]
+    assert "if (!isAlteredCell(entry)) return null;" in summary
+    for field in ("altered.table", "altered.row_path", "altered.column_path"):
+        assert field in changed
+
+
 @pytest.mark.parametrize("missing", (None, [1, 4], [4]))
 def test_http_explains_pdf_rejections(missing):
     if missing is None:
