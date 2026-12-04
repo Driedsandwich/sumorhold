@@ -85,7 +85,7 @@ Cell states below count all pipeline output, including cells with no API amount.
 
 The 18 `read_unchecked` cells are the same positions every month: Table 4, Individual Income Taxes, the Withheld, Presidential Election Campaign Fund, and Other rows, in the Refunds and Receipts columns of each period. Nothing is printed there (the JSON marks them `kind: "blank"`, and the Treasury API has no value for them either); those rows print only Gross Receipts. Every printed entry in Tables 1 and 4 of these 6 months, including `(**)` and `--` marks, took part in a printed total or difference that held.
 
-## Comparison with a one-shot LLM
+## Comparison with a language model given one prompt
 
 Each month had 3 runs with `claude-sonnet-5-5`, the same prompt asking for values exactly as printed, the Read tool, and no loaded settings. The reporting format was fixed before the results of runs 2 and 3 were read. [Prompt](eval/llm_baseline/prompt.txt) · [Evaluation](eval/LLM_COMPARE_3RUNS.md)
 
@@ -235,7 +235,7 @@ done
 
 ## AI tool disclosure
 
-AI assistance was used for these kinds of work: drafting the core code and the footnote fix from written specifications, writing tests, reviewing diffs, running and summarizing the measurements, drafting documentation, proposing and blind-scoring candidate names, and synthesizing the demo video's narration voice. The scope, the design decisions, and every reported number were checked against script output before they were written here. The one-shot LLM in the comparison section is a measured baseline, not part of the build.
+AI assistance was used for these kinds of work: drafting the core code and the footnote fix from written specifications, writing tests, reviewing diffs, running and summarizing the measurements, drafting documentation, proposing and blind-scoring candidate names, and synthesizing the demo video's narration voice. The scope, the design decisions, and every reported number were checked against script output before they were written here. The language model in the comparison section (given one prompt to copy both tables) is a measured baseline, not part of the build.
 
 ## Sources and license
 
