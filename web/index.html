@@ -1365,6 +1365,11 @@ function excerptColumns(rows, paths, cell, pageWidth) {
   if (path.length >= 2) {
     while (first > 0 && paths[first - 1][0] === path[0]) first--;
     while (last + 1 < paths.length && paths[last + 1][0] === path[0]) last++;
+    // Under two heading levels the amounts are right-aligned to the column rules, and the next
+    // group's headings start within a few points of a rule, so cut at the rules, not at midpoints.
+    const groupLeft = first > 0 ? ranges[first - 1][1] : boundaries[first];
+    const groupRight = Math.min(boundaries[last + 1], ranges[last][1] + 1.5);
+    if (groupLeft < ranges[first][0] && groupRight > ranges[last][1]) return [groupLeft, groupRight];
   } else {
     const center = ([left, right]) => (left + right) / 2;
     const selectedCenter = center(ranges[selected]);
