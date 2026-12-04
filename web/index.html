@@ -676,7 +676,7 @@ input[type="file"]::file-selector-button { margin-inline-end: .6rem; cursor: poi
         <span id="pdf-file-name" class="file-name" aria-live="polite">No file chosen</span>
         <button class="button" type="submit">Process PDF</button>
       </div>
-      <p id="upload-note">The PDF is sent to this server for processing. The server does not save the PDF or its page images. This page asks for the page images, and they come back only in the reply to this upload. For each upload or altered copy, the server does keep two things, in memory only: a result page with the tables (no page images) and the processing trace (the record of each processing step). It keeps them for the {{MAX_RESULTS}} most recent uploads and altered copies across all users, drops older ones, and loses all of them when it restarts. The result page and the trace each have an address with a random ID. The server sends these addresses only in its reply to the upload (HTTP API users get them as html_path and trace_path); this page does not show them. Anyone who has one of these addresses can open the result page or trace it points to.</p>
+      <p id="upload-note">The PDF is sent to this server for processing. The server does not save the PDF or its page images. To show the page crops, this page asks for the page images with each upload; they come back only in the reply to that upload. For each upload or altered copy, the server does keep two things, in memory only: a result page with the tables (no page images) and the processing trace (the record of each processing step). It keeps them for the {{MAX_RESULTS}} most recent uploads and altered copies across all users, drops older ones, and loses all of them when it restarts. The result page and the trace each have an address with a random ID. The server sends these addresses only in its reply to the request that made them (an upload, or opening the altered copy; HTTP API users get them as html_path and trace_path); this page does not show them. Anyone who has one of these addresses can open the result page or trace it points to.</p>
     </form>
   </section>
   <p id="sample-note" class="feedback sample-note" hidden>Offline sample · November 2024 Treasury PDF</p>
@@ -765,7 +765,7 @@ input[type="file"]::file-selector-button { margin-inline-end: .6rem; cursor: poi
 }</code></pre>
           <p class="agent-note">Add this to the configuration file of the app that runs your agent (its MCP client; the file's name and place depend on the app). If the file already has an <code>mcpServers</code> object, add only the <code>{{TOOL_NAME}}</code> entry inside it.</p>
           <div class="example-heading" id="mcp-cell-example-heading"><h4>Example arguments for <code>get_cell</code></h4></div>
-          <p class="agent-note">The August 2025 PDF is in the repository as <code>heldout/mts_202508.pdf</code> (statements kept aside for testing). Load it with <code>load_statement_file</code> and use the returned <code>statement_id</code> here.</p>
+          <p class="agent-note">The August 2025 PDF, the same statement as the example above, is in the repository as <code>heldout/mts_202508.pdf</code> (a folder of test statements). Load it with <code>load_statement_file</code> and use the returned <code>statement_id</code> here.</p>
           <pre tabindex="0"><code id="mcp-cell-example">{
   "statement_id": "replace-with-returned-statement-id",
   "table": 1,
@@ -1232,7 +1232,7 @@ function checksCard(entry, comparePage) {
       const parts = alteredPartsSummary(entry);
       panel.append(element("p", "held-altered", "Demonstration copy: only FY 2025 Year-to-Date Receipts was changed, from "
         + result.altered.printed_before + " to " + result.altered.printed_after + "."
-        + (!isAlteredCell(entry) ? " This cell was not changed; the check that failed for it uses the changed total." : "")
+        + (!isAlteredCell(entry) ? " This cell was not changed; the check that failed for it includes the changed cell." : "")
         + (parts ? " The monthly parts were not changed; they add up to " + parts.sum
           + ". The real statement's printed total was already " + parts.difference + " above their sum, within rounding." : "")));
     }
@@ -1501,7 +1501,7 @@ function showPaperExcerpt(mat, paper, { cell, row, table }) {
   body.style.gridRow = bodyRow;
   crops.append(body);
   mat.replaceChildren(crops, element("figcaption", "",
-    "The column headings (top) and the row label (left) are cut from the same PDF page as this cell; the gaps between those pieces and the cell stand for rows and columns left out."));
+    "This crop joins pieces cut from the same PDF page as this cell: the column headings (top), the row label (left) and the area around the cell. The gaps between the pieces are not on the page; they stand for the rows and columns left out."));
 }
 
 async function loadPaper(cell, statement, signal) {
