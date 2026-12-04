@@ -227,11 +227,12 @@ done
 
 ## AI tool disclosure
 
-AI assistance was used for these kinds of work: drafting the core code and the footnote fix from written specifications, writing tests, reviewing diffs, running and summarizing the measurements, drafting documentation, and proposing and blind-scoring candidate names. The scope, the design decisions, and every reported number were checked against script output before they were written here. The one-shot LLM in the comparison section is a measured baseline, not part of the build.
+AI assistance was used for these kinds of work: drafting the core code and the footnote fix from written specifications, writing tests, reviewing diffs, running and summarizing the measurements, drafting documentation, proposing and blind-scoring candidate names, and synthesizing the demo video's narration voice. The scope, the design decisions, and every reported number were checked against script output before they were written here. The one-shot LLM in the comparison section is a measured baseline, not part of the build.
 
 ## Sources and license
 
 - The U.S. Treasury Monthly Treasury Statement PDFs and Fiscal Data API snapshots are U.S. government works. The inputs used for evaluation are included. [Development inputs](data/) · [Held-out inputs](heldout/) · [Fiscal Data API](https://api.fiscaldata.treasury.gov)
 - Built with Python, FastAPI, Uvicorn, Pydantic, PyMuPDF, the MCP Python SDK, pytest, and Docker. [Dependencies](requirements.txt) · [Development dependencies](requirements-dev.txt) · [Container setup](deploy/README.md)
+- The demo video's narration is synthesized speech from the open-weight Kokoro-82M model (weights Apache-2.0), run locally through kokoro-onnx (MIT). [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) · [kokoro-onnx](https://github.com/thewh1teagle/kokoro-onnx)
 - PyMuPDF is dual-licensed under GNU AGPL 3.0 or an Artifex commercial license. This repository uses the AGPL option and is released under AGPL-3.0. [PyMuPDF](https://github.com/pymupdf/PyMuPDF) · [LICENSE](LICENSE)
 - [日本語の README](docs/README.ja.md)
