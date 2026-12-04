@@ -122,6 +122,16 @@ def test_http_upload_html_and_trace():
     asyncio.run(check())
 
 
+def test_home_refusal_hides_the_previous_result_section():
+    page = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
+    intake = page.split("async function submitIntake(getResult, pending) {", 1)[1].split("\n}\n", 1)[0]
+    success = page.split("function showResult(payload,", 1)[1].split("\n}\n", 1)[0]
+    assert 'document.querySelector(".results").hidden = true;' in intake
+    assert 'showRefusal(requestError, error);' in intake
+    assert 'document.querySelector(".results").hidden = false;' in success
+    assert "result = null;" in intake and "entries = [];" in intake
+
+
 @pytest.mark.parametrize("missing", (None, [1, 4], [4]))
 def test_http_explains_pdf_rejections(missing):
     if missing is None:
