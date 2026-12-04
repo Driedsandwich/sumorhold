@@ -188,9 +188,16 @@ def test_home_has_supported_scope_and_month_choices():
             for month in ("202407", "202411", "202503", "202508", "202606", "202609"):
                 assert f'name="month" type="radio" value="{month}"' in response.text
             assert 'value="202508" checked' in response.text
-            assert f"In memory, the server keeps the result page and the processing trace (the record of each processing step) for the {main.MAX_RESULTS} most recent uploads and altered copies, counted across all users." in response.text
-            assert "The result page kept in memory has the tables but no page images. Older ones are dropped, and all are lost when the server restarts." in response.text
-            assert "Each result page and each trace opens only at its own address, which contains a random ID that is sent back only to whoever made the request." in response.text
+            upload_note = (
+                "The PDF is sent to this server for processing. "
+                "The server does not store the PDF or its page images; the page images come back only in the reply to this upload. "
+                "In memory, the server keeps a result page with the tables (no page images) and the processing trace "
+                f"(the record of each processing step) for the {main.MAX_RESULTS} most recent uploads and altered copies, "
+                "counted across all users; older ones are dropped, and all of them are lost when the server restarts. "
+                "Each has an address with a random ID that is sent only in the reply to the request that made it "
+                "(as html_path and trace_path over HTTP; this page does not show them). Anyone with the address can open it."
+            )
+            assert f'<p id="upload-note">{upload_note}</p>' in response.text
 
     asyncio.run(check())
 

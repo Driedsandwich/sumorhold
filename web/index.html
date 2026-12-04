@@ -674,7 +674,7 @@ input[type="file"]::file-selector-button { margin-inline-end: .6rem; cursor: poi
         <span id="pdf-file-name" class="file-name" aria-live="polite">No file chosen</span>
         <button class="button" type="submit">Process PDF</button>
       </div>
-      <p id="upload-note">The PDF is sent to this server for processing. The server does not keep the PDF or its page images; the page images come back only in the response to this upload. In memory, the server keeps the result page and the processing trace (the record of each processing step) for the {{MAX_RESULTS}} most recent uploads and altered copies, counted across all users. The result page kept in memory has the tables but no page images. Older ones are dropped, and all are lost when the server restarts. Each result page and each trace opens only at its own address, which contains a random ID that is sent back only to whoever made the request.</p>
+      <p id="upload-note">The PDF is sent to this server for processing. The server does not store the PDF or its page images; the page images come back only in the reply to this upload. In memory, the server keeps a result page with the tables (no page images) and the processing trace (the record of each processing step) for the {{MAX_RESULTS}} most recent uploads and altered copies, counted across all users; older ones are dropped, and all of them are lost when the server restarts. Each has an address with a random ID that is sent only in the reply to the request that made it (as html_path and trace_path over HTTP; this page does not show them). Anyone with the address can open it.</p>
     </form>
   </section>
   <p id="sample-note" class="feedback sample-note" hidden>Offline sample · November 2024 Treasury PDF</p>
@@ -692,14 +692,14 @@ input[type="file"]::file-selector-button { margin-inline-end: .6rem; cursor: poi
     <div id="tally" class="tally" role="group" aria-label="Filter by cell status"></div>
     <dl class="tally-legend">
       <dt><strong>Arithmetic checked</strong></dt>
-      <dd>The cell is a printed total or difference, or one of its parts, and the printed arithmetic agrees.</dd>
+      <dd>At least one printed total or difference that includes this cell, as the total or as one of its parts, agrees with its parts. This checks the printed arithmetic, not the value against another source.</dd>
       <dt><strong>Read, unchecked</strong></dt>
-      <dd>The cell, printed or blank, was read with its headings and location; it is not part of any printed total or difference.</dd>
+      <dd>The cell, printed or blank, was read with its headings and location, but no check on it passed. A blank cell has no number, so a check that needs it is not run.</dd>
       <dt><strong>Held</strong></dt>
-      <dd>The cell is a printed total or difference that does not agree with its parts. A cell is also held if its text is not a number, a blank, a dash or a known mark; if the table's unit is missing, conflicting or unsupported; or if it is a mark such as "(**)" whose footnote is missing from the table's notes.</dd>
+      <dd>The cell is a printed total or difference that does not agree with its parts. A cell is also held if its text cannot be read as a number, a blank, a dash or a mark the tool knows (such as "(**)"), or if the table's unit is missing, conflicting or not one the tool reads. A mark for a small amount or no transactions is also held if the table's notes lack its footnote.</dd>
     </dl>
-    <p class="tally-legend-note">When a check fails, only its printed total or difference is held; the parts keep their own status. A held cell may also list other checks on it that passed. Click a count to show only those cells.</p>
-    <p class="tally-legend-note">Rounding: Tables 1 and 4 carry a note that details may not add to totals due to rounding (in every tested month), so a check passes if the mismatch is within an allowance: half a unit of the last printed digit for each number in the check, the printed total included. For example, a total of 11 monthly figures, all printed in whole millions, is checked with 12 numbers, so the allowance is 12 × 0.5 = 6. A table without that note gets no rounding allowance. In Table 4, a "(**)" mark (footnoted in every tested month as less than $500,000 in absolute value) counts as zero with an allowance of 0.5 million.</p>
+    <p class="tally-legend-note">When a check fails, only its printed total or difference is held; each part keeps its own status (Read, unchecked if no check on it passed and it has no reason to be held). A held cell may also list other checks on it that passed. Click a count to show only those cells.</p>
+    <p class="tally-legend-note">Rounding: Tables 1 and 4 note that details may not add to totals due to rounding (in every tested month). So a check allows a small mismatch: half a unit of the last printed digit for each number in it, the printed total included. For example, a total of 11 monthly figures in whole millions is checked with 12 numbers, so up to 12 × 0.5 = 6 is allowed. A table without that note gets no rounding allowance.</p>
     <p id="held-note" class="held-note" role="status" hidden></p>
 
     <section class="cell-section" aria-labelledby="cell-title">
@@ -763,8 +763,7 @@ input[type="file"]::file-selector-button { margin-inline-end: .6rem; cursor: poi
 }</code></pre>
           <p class="agent-note">Add this to the configuration file of the app that runs your agent (its MCP client; the file's name and place depend on the app). If the file already has an <code>mcpServers</code> object, add only the <code>{{TOOL_NAME}}</code> entry inside it.</p>
           <div class="example-heading" id="mcp-cell-example-heading"><h4>Example arguments for <code>get_cell</code></h4></div>
-          <p class="agent-note">Load the August 2025 PDF with <code>load_statement_file</code> and use its returned <code>statement_id</code> here.</p>
-          <p class="agent-note">The August 2025 PDF is in the repository as <code>heldout/mts_202508.pdf</code>.</p>
+          <p class="agent-note">The August 2025 PDF is in the repository as <code>heldout/mts_202508.pdf</code> (statements kept aside for testing). Load it with <code>load_statement_file</code> and use the returned <code>statement_id</code> here.</p>
           <pre tabindex="0"><code id="mcp-cell-example">{
   "statement_id": "replace-with-returned-statement-id",
   "table": 1,
@@ -1231,6 +1230,7 @@ function checksCard(entry, comparePage) {
       const parts = alteredPartsSummary(entry);
       panel.append(element("p", "held-altered", "Demonstration copy: only FY 2025 Year-to-Date Receipts was changed, from "
         + result.altered.printed_before + " to " + result.altered.printed_after + "."
+        + (!isAlteredCell(entry) ? " This cell was not changed; its check uses the changed total." : "")
         + (parts ? " The monthly parts were not changed; they add up to " + parts.sum
           + ". The real statement's total was already " + parts.difference + " above them, within rounding." : "")));
     }
@@ -1241,8 +1241,8 @@ function checksCard(entry, comparePage) {
   }
   if (!cell.arithmetic_checks.length) {
     if (held) panel.append(element("p", "check-title checks-subhead", "Arithmetic checks that passed"));
-    const message = held ? "None."
-      : "None: this cell is not part of any printed total or difference.";
+    const message = "None: no check on this cell passed."
+      + (cell.kind === "blank" ? " The cell is blank, so a check that needs its number is not run." : "");
     panel.append(element("p", "check-message muted", message));
     return panel;
   }
@@ -1322,12 +1322,86 @@ function orientedBox([left, top, right, bottom], [width, height, rotation]) {
   }
 }
 
+const excerptTargetWidth = 215;
+
 function centeredCrop([left, top, right, bottom], width, height) {
-  const cropWidth = Math.min(width, Math.max(215, right - left + 130));
+  const cropWidth = Math.min(width, Math.max(excerptTargetWidth, right - left + 130));
   const cropHeight = Math.min(height, Math.max(59, bottom - top + 48, cropWidth * .28));
   const x = Math.min(width - cropWidth, Math.max(0, (left + right - cropWidth) / 2));
   const y = Math.min(height - cropHeight, Math.max(0, (top + bottom - cropHeight) / 2));
   return [x, y, cropWidth, cropHeight];
+}
+
+function excerptColumns(rows, paths, cell, pageWidth) {
+  const printedRanges = new Map();
+  for (const row of rows) {
+    for (const peer of row.cells) {
+      if (peer.page !== cell.page || peer.kind === "blank") continue;
+      const key = JSON.stringify(peer.column_header_path);
+      const [left, , right] = peer.bbox;
+      const range = printedRanges.get(key);
+      printedRanges.set(key, range ? [Math.min(left, range[0]), Math.max(right, range[1])] : [left, right]);
+    }
+  }
+  const keys = paths.map(path => JSON.stringify(path));
+  const ranges = keys.map(key => printedRanges.get(key));
+  const selected = keys.indexOf(JSON.stringify(cell.column_header_path));
+  if (selected < 0 || ranges.length < 2 || ranges.some(range => !range)) return null;
+
+  const labelRight = Math.max(...rows.map(row => row.bbox[2]));
+  const boundaries = [(labelRight + ranges[0][0]) / 2];
+  if (labelRight > ranges[0][0]) return null;
+  for (let i = 1; i < ranges.length; i++) {
+    const gap = ranges[i][0] - ranges[i - 1][1];
+    if (gap < 0) return null;
+    boundaries.push(ranges[i][0] - gap / 2);
+  }
+  const lastGap = ranges.at(-1)[0] - ranges.at(-2)[1];
+  boundaries.push(Math.min(pageWidth, ranges.at(-1)[1] + lastGap / 2));
+
+  let first = selected;
+  let last = selected;
+  const path = paths[selected];
+  if (path.length >= 2) {
+    while (first > 0 && paths[first - 1][0] === path[0]) first--;
+    while (last + 1 < paths.length && paths[last + 1][0] === path[0]) last++;
+  } else {
+    const center = ([left, right]) => (left + right) / 2;
+    const selectedCenter = center(ranges[selected]);
+    while (first > 0 || last + 1 < ranges.length) {
+      const leftDistance = first > 0 ? selectedCenter - center(ranges[first - 1]) : Infinity;
+      const rightDistance = last + 1 < ranges.length ? center(ranges[last + 1]) - selectedCenter : Infinity;
+      const addLeft = leftDistance <= rightDistance;
+      const nextFirst = addLeft ? first - 1 : first;
+      const nextLast = addLeft ? last : last + 1;
+      if (boundaries[nextLast + 1] - boundaries[nextFirst] > excerptTargetWidth) break;
+      first = nextFirst;
+      last = nextLast;
+    }
+  }
+  return [boundaries[first], boundaries[last + 1]];
+}
+
+function excerptRows(rows, selectedRow, y, cropHeight, headerBottom, pageHeight) {
+  if (rows.length < 2) return null;
+  const included = rows.filter(row => {
+    const [, top, , bottom] = row.bbox;
+    const center = (top + bottom) / 2;
+    return row === selectedRow || (center >= y && center <= y + cropHeight);
+  });
+  let first = rows.indexOf(included[0]);
+  let last = rows.indexOf(included.at(-1));
+
+  // A heading and the row below it can have overlapping label boxes.
+  while (first > 0 && rows[first - 1].bbox[3] > rows[first].bbox[1]) first--;
+  while (last + 1 < rows.length && rows[last].bbox[3] > rows[last + 1].bbox[1]) last++;
+  const top = first > 0
+    ? (rows[first - 1].bbox[3] + rows[first].bbox[1]) / 2
+    : Math.max(0, headerBottom ?? rows[first].bbox[1] - 1);
+  const bottom = last + 1 < rows.length
+    ? (rows[last].bbox[3] + rows[last + 1].bbox[1]) / 2
+    : Math.min(pageHeight, rows[last].bbox[3] + 1);
+  return [top, bottom];
 }
 
 function positionInView(node, [x, y, width, height], [viewX, viewY, viewWidth, viewHeight]) {
@@ -1357,7 +1431,7 @@ function paperView(paper, view = [0, 0, paper.width, paper.height], context = fa
   return frame;
 }
 
-function showPaperExcerpt(mat, paper, { row, table }) {
+function showPaperExcerpt(mat, paper, { cell, row, table }) {
   const { box, width, height, rotation } = paper;
   let [x, y, cropWidth, cropHeight] = centeredCrop(box, width, height);
   if (rotation) {
@@ -1367,8 +1441,17 @@ function showPaperExcerpt(mat, paper, { row, table }) {
 
   const unitBox = table.unit_evidence?.bbox;
   const headerTop = Math.max(0, unitBox ? unitBox[3] + 1 : table.bbox[1]);
-  const headerBottom = table.rows[0].bbox[1] - 1;
+  const pageRows = table.rows.filter(row => row.page === cell.page);
+  const headerBottom = pageRows[0].bbox[1] - 1;
   let showHeadings = headerBottom > headerTop;
+  const columns = excerptColumns(pageRows, table.column_header_paths, cell, width);
+  const vertical = excerptRows(pageRows, row, y, cropHeight, showHeadings ? headerBottom : null, height);
+  if (columns && vertical) {
+    x = columns[0];
+    y = vertical[0];
+    cropWidth = columns[1] - x;
+    cropHeight = vertical[1] - y;
+  }
   if (showHeadings && y <= headerBottom + 24) {
     const top = Math.min(y, headerTop);
     cropHeight += y - top;
@@ -1411,7 +1494,7 @@ function showPaperExcerpt(mat, paper, { row, table }) {
   body.style.gridRow = bodyRow;
   crops.append(body);
   mat.replaceChildren(crops, element("figcaption", "",
-    "Column headings and the row label come from the same page; the gaps mark rows and columns left out."));
+    "The column headings (top) and the row label (left) are cut from the same page; the gaps between the pieces stand for rows and columns left out."));
 }
 
 async function loadPaper(cell, statement, signal) {
@@ -1675,7 +1758,7 @@ addInterfaces("http-interfaces", [
 ]);
 addInterfaces("mcp-interfaces", [
   ["load_statement_file", "Pass a local PDF path (argument path) to get a statement_id and the row and column heading paths."],
-  ["get_cell", "Pass statement_id, table, row_path and column_path to look up one cell. Returns its row_path and column_path headings, value, unit, page, status, source_text, bbox (its box on the page, in PDF points), reasons and arithmetic_checks."],
+  ["get_cell", "Pass statement_id, table, row_path and column_path to look up one cell. Returns its row_path and column_path headings, value, unit, page, status, source_text, bbox (its box on the page, in PDF points), reasons (why the cell is held; empty if it is not) and arithmetic_checks."],
   ["get_source_image", "Pass statement_id, page and bbox (left, top, right, bottom in PDF points from the page's top-left corner: the same box get_cell returns) to get a PNG of the cell highlighted, with up to 36 points of the page around it on each side."],
   ["find_cells", "Pass statement_id and query to find up to ten cells by their heading words."],
   ["verified_table", "Pass pdf_base64 (the PDF file's bytes, base64-encoded) to get the whole result: every cell with its status, arithmetic_checked, read_unchecked or held (shown on this page as Arithmetic checked, Read, unchecked and Held)."],
