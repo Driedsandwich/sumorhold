@@ -194,9 +194,8 @@ def test_home_has_supported_scope_and_month_choices():
                 "(no page images) and the processing trace (the record of each processing step). "
                 f"It keeps them for the {main.MAX_RESULTS} most recent uploads and altered copies across all users, "
                 "drops older ones, and loses all of them when it restarts. "
-                "To show the page crops, this page asks for the page images with each upload; they come back only in the reply to that upload. "
                 "The result page and the trace each have an address with a random ID. "
-                "The server sends these addresses only in its reply to the request that made them (an upload, or opening the altered copy; HTTP API users get them as html_path and trace_path); "
+                "The server sends these addresses only in its reply to the request that made them; "
                 "this page does not show them. Anyone who has one of these addresses can open the result page or the trace it points to."
             )
             assert f'<p id="upload-note">{upload_note}</p>' in response.text

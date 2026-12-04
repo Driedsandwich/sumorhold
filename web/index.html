@@ -676,7 +676,7 @@ input[type="file"]::file-selector-button { margin-inline-end: .6rem; cursor: poi
         <span id="pdf-file-name" class="file-name" aria-live="polite">No file chosen</span>
         <button class="button" type="submit">Process PDF</button>
       </div>
-      <p id="upload-note">The PDF is sent to this server for processing. The server does not save the PDF or its page images. In memory only, it keeps two things for each upload or altered copy: a result page with the tables (no page images) and the processing trace (the record of each processing step). It keeps them for the {{MAX_RESULTS}} most recent uploads and altered copies across all users, drops older ones, and loses all of them when it restarts. To show the page crops, this page asks for the page images with each upload; they come back only in the reply to that upload. The result page and the trace each have an address with a random ID. The server sends these addresses only in its reply to the request that made them (an upload, or opening the altered copy; HTTP API users get them as html_path and trace_path); this page does not show them. Anyone who has one of these addresses can open the result page or the trace it points to.</p>
+      <p id="upload-note">The PDF is sent to this server for processing. The server does not save the PDF or its page images. In memory only, it keeps two things for each upload or altered copy: a result page with the tables (no page images) and the processing trace (the record of each processing step). It keeps them for the {{MAX_RESULTS}} most recent uploads and altered copies across all users, drops older ones, and loses all of them when it restarts. The result page and the trace each have an address with a random ID. The server sends these addresses only in its reply to the request that made them; this page does not show them. Anyone who has one of these addresses can open the result page or the trace it points to.</p>
     </form>
   </section>
   <p id="sample-note" class="feedback sample-note" hidden>Offline sample · November 2024 Treasury PDF</p>
@@ -700,7 +700,7 @@ input[type="file"]::file-selector-button { margin-inline-end: .6rem; cursor: poi
       <dt><strong>Held</strong></dt>
       <dd>The cell is a printed total or difference that does not agree with its parts. A cell is also held when the tool cannot be sure what it says, in any of these cases:<ul class="legend-cases"><li>Its text is not a number, a blank, a dash or a mark the statement explains in a footnote (such as "(**)", which means less than $500,000).</li><li>Its text is such a mark, but the table's notes do not include the footnote for it.</li><li>The table's unit is missing, conflicting or not one the tool reads.</li></ul></dd>
     </dl>
-    <p class="tally-legend-note">When a check fails, only the printed total or difference in that check is held. Each part keeps the status its other checks give it; a part with no passed check and no reason to be held is shown as “Read, unchecked”. A held cell stays Held even if other checks on it passed, and lists those checks too. Click a count to show only those cells.</p>
+    <p class="tally-legend-note">When a check fails, the printed total or difference in that check is held. Each part keeps the status its other checks give it; a part with no passed check and no reason to be held is shown as “Read, unchecked”. A held cell stays Held even if other checks on it passed, and lists those checks too. Click a count to show only those cells.</p>
     <p class="tally-legend-note">Rounding: In every tested month, Tables 1 and 4 carry the note that details may not add to totals due to rounding. So each check allows a small mismatch: half a unit in the last printed digit (0.5 when figures are in whole millions) for every number in the check, the printed total included. For example, a total of 11 monthly figures is checked with 12 numbers (the 11 figures and the total), so a mismatch of up to 12 × 0.5 = 6 is allowed. A table without that note gets no rounding allowance.</p>
     <p id="held-note" class="held-note" role="status" hidden></p>
 
@@ -765,7 +765,7 @@ input[type="file"]::file-selector-button { margin-inline-end: .6rem; cursor: poi
 }</code></pre>
           <p class="agent-note">Add this to the configuration file of the app that runs your agent (its MCP client; the file's name and place depend on the app). If the file already has an <code>mcpServers</code> object, add only the <code>{{TOOL_NAME}}</code> entry inside it.</p>
           <div class="example-heading" id="mcp-cell-example-heading"><h4>Example arguments for <code>get_cell</code></h4></div>
-          <p class="agent-note">The August 2025 PDF, the same statement as the example above, is in the repository as <code>heldout/mts_202508.pdf</code> (a folder of test statements). Load it with <code>load_statement_file</code> and use the returned <code>statement_id</code> here.</p>
+          <p class="agent-note">The August 2025 PDF, the same statement as the example above, is in the repository as <code>heldout/mts_202508.pdf</code>. Load it with <code>load_statement_file</code> and use the returned <code>statement_id</code> here.</p>
           <pre tabindex="0"><code id="mcp-cell-example">{
   "statement_id": "replace-with-returned-statement-id",
   "table": 1,
