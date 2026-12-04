@@ -18,6 +18,7 @@ from fastapi.responses import HTMLResponse, Response
 from pydantic import BaseModel, ConfigDict
 
 from agent import find_cells, get_cell, summary
+from api.altered import ALTERED_DEMO, make_altered_pdf
 from app_info import TOOL_NAME
 from extract import ExtractionError
 from pipeline import MAX_PDF_BYTES, PDF_LOCK, process_pdf
@@ -76,10 +77,14 @@ def home() -> HTMLResponse:
 def upload(request: Request, response: Response, file: UploadFile = File(...),
            include_pages: Literal["1"] | None = None) -> dict:
     pdf = file.file.read(MAX_PDF_BYTES + 1)
+    return _pdf_result(pdf, include_pages == "1", request, response)
+
+
+def _pdf_result(pdf: bytes, include_pages: bool, request: Request, response: Response) -> dict:
     try:
         tables, trace = process_pdf(pdf)
         payload = render_result(tables, trace)
-        if include_pages == "1":
+        if include_pages:
             pages = sorted({table.structured.grid.page for table in tables})
             with PDF_LOCK:
                 images = render_pages(pdf, pages, scale=1.5)
@@ -200,6 +205,17 @@ def _monthly_statement(yyyymm: str) -> MonthlyStatement:
         with monthly_condition:
             monthly_loading.remove(yyyymm)
             monthly_condition.notify_all()
+
+
+@app.get("/demo/altered")
+def altered_demo(request: Request, response: Response, query: Annotated[SummaryQuery, Query()]) -> dict:
+    statement = _monthly_statement(ALTERED_DEMO["month"])
+    try:
+        pdf = make_altered_pdf(statement.pdf, statement.tables)
+    except ExtractionError as exc:
+        raise HTTPException(422, detail=exc.detail()) from exc
+    response.headers["Cache-Control"] = "no-store"
+    return {**_pdf_result(pdf, True, request, response), "altered": ALTERED_DEMO}
 
 
 @app.get("/statements/{yyyymm}/summary")

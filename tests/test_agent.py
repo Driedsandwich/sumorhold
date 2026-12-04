@@ -188,7 +188,7 @@ def test_home_has_supported_scope_and_month_choices():
             for month in ("202407", "202411", "202503", "202508", "202606", "202609"):
                 assert f'name="month" type="radio" value="{month}"' in response.text
             assert 'value="202508" checked' in response.text
-            assert f"last {main.MAX_RESULTS} successful uploads in memory per process" in response.text
+            assert f"last {main.MAX_RESULTS} results, until the server restarts" in response.text
 
     asyncio.run(check())
 

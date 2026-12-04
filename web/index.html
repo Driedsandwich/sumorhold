@@ -76,6 +76,7 @@ a { color: var(--focus); text-underline-offset: .2em; }
 .intake h2 { font-size: 1rem; font-weight: 700; }
 .intake p { color: var(--text-muted); font-size: .8rem; margin-top: .3rem; }
 .intake-controls { display: flex; align-items: center; flex-wrap: wrap; gap: .55rem; margin-top: .76rem; }
+.altered-option { margin-top: .8rem; }
 .month-options { display: flex; flex-wrap: wrap; gap: .3rem; }
 .month-option { position: relative; }
 .month-option input { position: absolute; opacity: 0; width: 1px; height: 1px; }
@@ -114,11 +115,19 @@ input[type="file"]::file-selector-button { margin-inline-end: .6rem; cursor: poi
   padding: .72rem .95rem;
   overflow-wrap: anywhere;
 }
-.notice-line { display: flex; gap: .45rem .75rem; flex-wrap: wrap; }
-.notice-line + .notice-line { margin-top: .35rem; }
-.notice code { font-size: .82rem; font-weight: 700; }
+.notice-issue + .notice-issue { margin-top: .75rem; }
+.notice-issue h3 { font-size: .97rem; }
+.notice-issue p { margin-top: .3rem; }
+.notice-code { color: var(--text-muted); font-size: .74rem; }
 
 .results { margin-top: 1.45rem; }
+.altered-banner {
+  margin-bottom: .8rem;
+  padding: .65rem .85rem;
+  border-inline-start: 4px solid var(--decision-3);
+  background: var(--held-surface);
+  font-size: .86rem;
+}
 .section-heading {
   display: flex;
   justify-content: space-between;
@@ -239,6 +248,11 @@ input[type="file"]::file-selector-button { margin-inline-end: .6rem; cursor: poi
   scroll-padding-top: 42px;
 }
 .cells { width: 100%; min-width: 45rem; table-layout: fixed; border-spacing: 0; }
+.cells col:nth-child(1) { width: 15%; }
+.cells col:nth-child(2) { width: 11%; }
+.cells col:nth-child(3) { width: 40%; }
+.cells col:nth-child(4) { width: 26%; }
+.cells col:nth-child(5) { width: 8%; }
 .cells > thead { position: sticky; top: 0; z-index: 2; }
 .cells > thead > tr > th {
   background: var(--surface);
@@ -337,11 +351,39 @@ input[type="file"]::file-selector-button { margin-inline-end: .6rem; cursor: poi
 .checks { margin: 0; padding: 0; list-style: none; }
 .checks > li + li { border-top: 1px solid var(--surface-strong); margin-top: .6rem; padding-top: .6rem; }
 .check-title { display: block; font-size: .8rem; font-weight: 680; }
-.check-peers { margin: .25rem 0 0; padding-inline-start: 1.05rem; font-size: .77rem; }
-.check-peers li + li { margin-top: .2rem; }
-.peer-role { font-size: .72rem; color: var(--text-muted); }
+.check-context { margin-top: .3rem; font-size: .76rem; }
+.check-table { margin-top: .35rem; width: 100%; table-layout: fixed; border-spacing: 0; font-size: .77rem; }
+.check-table :is(th, td) {
+  padding: .34rem .44rem;
+  border-bottom: 1px solid var(--surface-strong);
+  text-align: start;
+  overflow-wrap: anywhere;
+  vertical-align: top;
+}
+.sum-table th { width: 70%; font-weight: 500; }
+.sum-table td { text-align: right; }
+.check-table .selected { background: var(--source-tint); }
+.sum-table tr.selected th, .difference-table td.selected { box-shadow: inset 3px 0 var(--focus); }
+.check-label { display: block; font-size: .72rem; color: var(--text-muted); }
+.check-pass, .this-cell {
+  display: inline-block;
+  border-radius: 4px;
+  padding: .1rem .35rem;
+  font-size: .71rem;
+  font-weight: 650;
+}
+.check-pass { margin-top: .2rem; background: var(--checked-surface); }
+.this-cell { display: table; margin-top: .2rem; border: 1px solid var(--focus); }
+.sum-table .this-cell { margin-inline-start: auto; }
+.held-reason { margin-bottom: .4rem; font-size: .86rem; }
+.held-altered { margin-bottom: .5rem; font-size: .8rem; font-weight: 650; }
+.held-next { display: flex; align-items: center; flex-wrap: wrap; gap: .35rem .55rem; margin-block: .65rem; font-size: .8rem; }
 .check-message { font-size: .8rem; }
 .checks-subhead { margin: .8rem 0 0; }
+.technical { font-size: .79rem; overflow-wrap: anywhere; }
+.technical summary { cursor: pointer; font-weight: 650; }
+.technical p, .technical ul { margin: .4rem 0 0; }
+.technical ul { padding-inline-start: 1.15rem; }
 .source-mat { background: var(--surface-strong); border-radius: 4px; padding: .55rem; }
 .paper-view {
   position: relative;
@@ -362,7 +404,6 @@ input[type="file"]::file-selector-button { margin-inline-end: .6rem; cursor: poi
 .palette-2 { --source-opacity: 16%; }
 .palette-3 { --source-opacity: 19%; }
 .source-loading { padding: 1rem .7rem; min-height: 100px; font-size: .8rem; }
-.source-note { font-size: .74rem; color: var(--text-muted); margin-top: .43rem; }
 .source-card .button { min-height: 30px; padding: .22rem .5rem; }
 .source-dialog {
   max-height: 91vh;
@@ -392,19 +433,34 @@ input[type="file"]::file-selector-button { margin-inline-end: .6rem; cursor: poi
 .footer { border-top: 1px solid var(--surface-strong); background: var(--surface); padding-block: 1rem 1.8rem; }
 .footer summary { cursor: pointer; width: fit-content; font-weight: 680; }
 .agent-grid { display: grid; grid-template-columns: 1.3fr 1fr; gap: 1.25rem; margin-top: .75rem; }
+.agent-grid section { min-width: 0; }
 .agent-grid h3 { font-size: .88rem; margin-bottom: .35rem; }
+.agent-intro, .agent-note { margin-block: .4rem; font-size: .83rem; }
+.agent-note { overflow-wrap: anywhere; }
 .interfaces { list-style: none; padding: 0; margin: 0; }
 .interfaces li {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: .5rem;
-  padding: .27rem 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: .2rem .5rem;
+  padding: .4rem 0;
   border-bottom: 1px solid var(--surface-strong);
   font-size: .78rem;
   overflow-wrap: anywhere;
 }
-.interfaces .button { min-height: 29px; padding-block: .13rem; }
+.interfaces .button, .example-heading .button { min-height: 29px; padding-block: .13rem; }
+.interfaces p { grid-column: 1 / -1; color: var(--text-muted); }
+.example-heading { display: flex; justify-content: space-between; align-items: center; gap: .4rem; margin-top: .75rem; }
+.example-heading h4 { margin: 0; font-size: .8rem; }
+.agent-grid pre {
+  margin: .32rem 0 0;
+  padding: .55rem .65rem;
+  overflow: auto;
+  border: 1px solid var(--surface-strong);
+  border-radius: 4px;
+  background: var(--background);
+  font-size: .77rem;
+}
 #copy-feedback { font-size: .8rem; margin-top: .3rem; }
 .sr-only {
   position: absolute;
@@ -424,9 +480,49 @@ input[type="file"]::file-selector-button { margin-inline-end: .6rem; cursor: poi
   .shell { width: calc(100% - 1.5rem); }
   .intake, .detail-layout, .agent-grid { grid-template-columns: 1fr; }
   .intake form + form { border-inline-start: 0; border-top: 1px solid var(--surface-strong); }
-  .tally-item { padding-inline: .59rem; }
-  .tally-item .count { font-size: 1.62rem; }
-  .operator, .header-tools a { display: none; }
+  .tally { grid-template-columns: 1fr; }
+  .tally-item {
+    grid-template-columns: auto minmax(2.8rem, max-content) 1fr;
+    align-items: center;
+    gap: .6rem;
+    min-height: 43px;
+    padding: .5rem .8rem;
+    border-inline-end: 0;
+    border-bottom: 1px solid var(--surface-strong);
+  }
+  .tally-item:first-child { border-radius: 6px 6px 0 0; }
+  .tally-item:last-child { border-radius: 0 0 6px 6px; }
+  .tally-item .count { grid-row: 1; grid-column: 2; justify-self: end; font-size: 1.62rem; }
+  .tally-item .tally-label { grid-row: 1; grid-column: 3; }
+  .tally-item .operator {
+    position: static;
+    grid-row: 1;
+    grid-column: 1;
+    transform: none;
+    background: transparent;
+  }
+  .header-tools a { display: none; }
+  .masthead .shell, .header-tools { gap: .4rem; }
+  .header-tools label { max-width: 5rem; }
+}
+@media (max-width: 480px) {
+  .cells { min-width: 0; }
+  .cells col:nth-child(1) { width: 22%; }
+  .cells col:nth-child(2) { width: 17%; }
+  .cells col:nth-child(3) { width: 29%; }
+  .cells col:nth-child(4) { width: 21%; }
+  .cells col:nth-child(5) { width: 11%; }
+  .cells > :is(thead, tbody) > tr > * { padding: .4rem .24rem; overflow-wrap: anywhere; }
+  .cells > :is(thead, tbody) > tr > :first-child { padding-left: .35rem; }
+  .cells > :is(thead, tbody) > tr > :last-child { padding-right: .35rem; }
+  .cells .detail-row > td { padding: 0; }
+  .cells .state { gap: .22rem; font-size: .66rem; }
+  .cells .status-tag { padding: .2rem .23rem; }
+  .cells .align-table { white-space: normal; }
+  .cell-row, .cells > thead > tr > th { font-size: .72rem; }
+  .row-toggle { gap: .34rem; }
+  .detail-layout { padding: .55rem; }
+  .detail-card { padding: .65rem; }
 }
 </style>
 </head>
@@ -436,7 +532,7 @@ input[type="file"]::file-selector-button { margin-inline-end: .6rem; cursor: poi
     <div class="brand">{{TOOL_NAME}}</div>
     <div class="header-tools">
       <a id="agent-jump" href="#agent-interface">Agent interfaces</a>
-      <label for="palette">Color theme</label>
+      <label for="palette">Color theme (colors only)</label>
       <select id="palette">
         <option value="1">1 · Margin ink</option>
         <option value="2" selected>2 · Tracing thread</option>
@@ -465,7 +561,11 @@ input[type="file"]::file-selector-button { margin-inline-end: .6rem; cursor: poi
         </div>
         <button class="button primary" type="submit">Read month <span class="arrow" aria-hidden="true">→</span></button>
       </div>
-      <p>Free to read. The server fetches the public Treasury PDF as needed, without a file upload.</p>
+      <p>No upload needed, and free: the server downloads the public Treasury PDF for the month you pick.</p>
+      <div id="altered-option" class="altered-option" hidden>
+        <button id="try-altered" type="button" class="button" aria-describedby="altered-hint">Try an altered copy</button>
+        <p id="altered-hint">See which cells are held when one printed total in the August 2025 statement is changed.</p>
+      </div>
     </form>
     <form id="upload-form" enctype="multipart/form-data">
       <h2>Upload a statement PDF</h2>
@@ -475,7 +575,7 @@ input[type="file"]::file-selector-button { margin-inline-end: .6rem; cursor: poi
         <span id="pdf-file-name" class="file-name" aria-live="polite">No file chosen</span>
         <button class="button" type="submit">Process PDF</button>
       </div>
-      <p id="upload-note">The PDF is sent to this server for processing. It keeps HTML and trace for the last {{MAX_RESULTS}} successful uploads in memory per process.</p>
+      <p id="upload-note">The PDF is sent to this server for processing. Use the per-cell trace in the results to locate each number on its PDF page. The server keeps the result page and the processing trace in memory for the last {{MAX_RESULTS}} results, until the server restarts.</p>
     </form>
   </section>
   <p id="sample-note" class="feedback sample-note" hidden>Offline sample · November 2024 Treasury PDF</p>
@@ -484,22 +584,23 @@ input[type="file"]::file-selector-button { margin-inline-end: .6rem; cursor: poi
   <noscript><p class="feedback">Enable JavaScript to read a statement and open its cells.</p></noscript>
 
   <section class="results" aria-labelledby="results-title">
+    <p id="altered-banner" class="altered-banner" role="status" hidden></p>
     <div class="section-heading">
       <h2 id="results-title">Cell status</h2>
       <p id="result-label" class="result-label"></p>
     </div>
     <div id="tally" class="tally" role="group" aria-label="Filter by cell status"></div>
-    <p class="tally-legend"><strong>Arithmetic checked</strong>: the cell is part of a printed total or difference that adds up within rounding. <strong>Read, unchecked</strong>: read with its headings and location, but no printed total or difference covers it. <strong>Held</strong>: a printed total or difference does not add up, or the number, unit or footnote could not be confirmed. Select a count to filter the list.</p>
+    <p class="tally-legend"><strong>Arithmetic checked</strong> means the cell is the result or one of the parts in a printed total or difference that agrees within the rounding allowance. <strong>Read, unchecked</strong> means the cell was read with its headings and location, and no printed total or difference covers it. <strong>Held</strong> means a printed total or difference does not agree, or the number, unit or footnote could not be confirmed. Click a count to show only those cells.</p>
     <p id="held-note" class="held-note" role="status" hidden></p>
 
     <section class="cell-section" aria-labelledby="cell-title">
       <div class="section-heading">
         <h3 id="cell-title">Cell list</h3>
-        <p id="list-count" role="status">Open a row to see the PDF evidence and arithmetic checks.</p>
+        <p id="list-count" role="status">Open a row to see its location on the PDF page and any arithmetic checks that passed.</p>
       </div>
       <div class="list-scroll" id="list-scroll" tabindex="0" role="region" aria-labelledby="cell-title">
         <table class="cells" aria-labelledby="cell-title">
-          <colgroup><col style="width: 15%"><col style="width: 11%"><col style="width: 40%"><col style="width: 26%"><col style="width: 8%"></colgroup>
+          <colgroup><col><col><col><col><col></colgroup>
           <thead><tr>
             <th scope="col">Status</th>
             <th scope="col" class="align-number">Printed value</th>
@@ -518,9 +619,46 @@ input[type="file"]::file-selector-button { margin-inline-end: .6rem; cursor: poi
   <div class="shell">
     <details id="agent-interface">
       <summary>Use the same results with an AI agent</summary>
+      <p class="agent-intro">The same results are available over HTTP and as MCP tools (Model Context Protocol, a standard way for AI agents to call tools).</p>
       <div class="agent-grid">
-        <section><h3>HTTP endpoints</h3><ul class="interfaces" id="http-interfaces"></ul></section>
-        <section><h3>MCP tools</h3><ul class="interfaces" id="mcp-interfaces"></ul></section>
+        <section>
+          <h3>HTTP endpoints</h3>
+          <p class="agent-note">Base URL <code id="http-origin"></code></p>
+          <p class="agent-note">Use a six-digit Treasury month (YYYYMM) wherever the path contains <code>{yyyymm}</code>.</p>
+          <ul class="interfaces" id="http-interfaces"></ul>
+          <div class="example-heading" id="curl-example-heading"><h4>Look up August 2025 Receipts with curl</h4></div>
+          <pre tabindex="0"><code id="curl-example"></code></pre>
+          <div class="example-heading"><h4>Response excerpt</h4></div>
+          <pre tabindex="0"><code>{
+  "value": 344315,
+  "source_text": "344,315",
+  "unit": "millions of U.S. dollars",
+  "page": 5,
+  "status": "arithmetic_checked"
+}</code></pre>
+        </section>
+        <section>
+          <h3>MCP tools</h3>
+          <ul class="interfaces" id="mcp-interfaces"></ul>
+          <div class="example-heading" id="mcp-config-heading"><h4>MCP client configuration</h4></div>
+          <p class="agent-note">Replace both paths with absolute paths on the machine running the client.</p>
+          <pre tabindex="0"><code id="mcp-config">{
+  "mcpServers": {
+    "{{TOOL_NAME}}": {
+      "command": "/absolute/path/to/repo/.venv/bin/python",
+      "args": ["/absolute/path/to/repo/mcp_server.py"]
+    }
+  }
+}</code></pre>
+          <div class="example-heading" id="mcp-cell-example-heading"><h4>Example arguments for <code>get_cell</code></h4></div>
+          <p class="agent-note">Load the August 2025 PDF with <code>load_statement_file</code> and use its returned <code>statement_id</code> here.</p>
+          <pre tabindex="0"><code id="mcp-cell-example">{
+  "statement_id": "replace-with-returned-statement-id",
+  "table": 1,
+  "row_path": ["FY 2025", "August"],
+  "column_path": ["Receipts"]
+}</code></pre>
+        </section>
       </div>
       <p id="copy-feedback" role="status"></p>
     </details>
@@ -543,10 +681,48 @@ const statuses = {
   held: { label: "Held", style: "held" },
 };
 const stateKeys = [...Object.keys(statuses), "all"];
+const refusalHeadings = {
+  missing_supported_tables: "This PDF is not a Monthly Treasury Statement",
+  invalid_pdf: "This file could not be opened as a PDF",
+  encrypted_pdf: "This PDF requires a password",
+  pdf_too_many_pages: "This PDF has too many pages",
+  pdf_too_large: "This PDF is too large",
+  unsupported_table_layout: "This PDF uses a table layout the tool cannot read",
+  invalid_month: "This month is outside the supported range or format",
+  statement_not_found: "Treasury has no statement at the address for this month",
+  rate_limited: "Too many Treasury statements were requested in a short time",
+  upstream_timeout: "Treasury took too long to send the statement",
+  upstream_error: "The statement could not be downloaded from Treasury",
+  no_exact_match: "These headings do not identify a single cell",
+  page_not_found: "This page is outside the statement",
+  invalid_bbox: "The requested highlight does not fit on the page",
+  invalid_scale: "The requested page magnification is out of range",
+  altered_demo_unavailable: "The altered-copy demo could not be prepared",
+};
+const heldReasons = {
+  "Missing, conflicting, or unsupported unit declaration": "The table does not give a single unit of measurement the tool can confirm.",
+  "Unrecognized numeric token": "The printed text could not be read as a number or a recognized table symbol.",
+  "Missing threshold footnote": "The footnote that explains the cutoff for this small amount is missing.",
+  "Missing no-transactions footnote": "The footnote that explains the symbol for no transactions is missing.",
+};
+const differences = {
+  "Deficit/surplus vs outlays less receipts": {
+    title: "Printed deficit/surplus = outlays − receipts",
+    target: "deficit/surplus", calculation: "outlays minus receipts",
+    columns: [["Outlays", "Outlays"], ["Receipts", "Receipts"], ["Deficit/Surplus (-)", "Deficit/Surplus"]],
+  },
+  "Receipts vs gross less refunds": {
+    title: "Printed receipts = gross receipts − refunds",
+    target: "receipts", calculation: "gross receipts minus refunds",
+    columns: [["Gross Receipts", "Gross Receipts"], ["Refunds (Deduct)", "Refunds"], ["Receipts", "Receipts"]],
+  },
+};
 const sample = JSON.parse(document.getElementById("sample-data").textContent);
 const geometryHeader = "X-MTS-Page-Geometry";
 const monthForm = document.getElementById("month-form");
 const uploadForm = document.getElementById("upload-form");
+const alteredButton = document.getElementById("try-altered");
+const alteredBanner = document.getElementById("altered-banner");
 const requestStatus = document.getElementById("request-status");
 const requestError = document.getElementById("request-error");
 const resultLabel = document.getElementById("result-label");
@@ -555,6 +731,7 @@ const listScroll = document.getElementById("list-scroll");
 const cellRows = document.getElementById("cell-rows");
 const sourceDialog = document.getElementById("source-dialog");
 const numberFormat = new Intl.NumberFormat("en-US");
+const rowGuide = "Open a row to see its location on the PDF page and any arithmetic checks that passed.";
 
 let result = null;
 let entries = [];
@@ -599,14 +776,12 @@ function makeTally() {
     button.type = "button";
     button.dataset.state = key;
     button.setAttribute("aria-controls", "cell-rows");
-    if (index) {
-      const operator = element("span", "operator", key === "all" ? "=" : "+");
-      operator.setAttribute("aria-hidden", "true");
-      button.append(operator);
-    }
-    const label = element("span");
+    const operator = element("span", "operator", index === 0 ? "" : key === "all" ? "=" : "+");
+    operator.setAttribute("aria-hidden", "true");
+    operator.hidden = index === 0;
+    const label = element("span", "tally-label");
     const count = element("span", "count");
-    button.append(label, count);
+    button.append(operator, label, count);
     button.addEventListener("click", () => {
       if (filter === key) return;
       filter = key;
@@ -628,7 +803,7 @@ function updateTally() {
     button.setAttribute("aria-pressed", String(Boolean(result) && key === filter));
     button.classList.toggle("has-held", key === "held" && counts.held > 0);
     if (key === "all") {
-      label.className = "total-label";
+      label.classList.add("total-label");
       label.textContent = "Total cells";
     } else {
       label.replaceChildren(statusTag(key, { zero: key === "held" && Boolean(result) && counts.held === 0 }));
@@ -718,9 +893,8 @@ function renderRows() {
     fragment.append(row);
   }
   cellRows.replaceChildren(fragment);
-  listCount.textContent = result
-    ? numberFormat.format(shown.length) + " of " + numberFormat.format(entries.length) + " cells · Open a row for evidence"
-    : "Open a row to see the PDF evidence and arithmetic checks.";
+  const count = result ? numberFormat.format(shown.length) + " of " + numberFormat.format(entries.length) + " cells. " : "";
+  listCount.textContent = count + rowGuide;
   listScroll.scrollTop = 0;
 }
 
@@ -767,13 +941,92 @@ function excerptCard({ cell, row, table }) {
   return panel;
 }
 
-function checksCard({ cell, equations }) {
-  const held = cell.reasons.length > 0;
+function decimalParts(value) {
+  const [significand, exponent = "0"] = value.toLowerCase().split("e");
+  const [whole, fraction = ""] = significand.split(".");
+  return [BigInt(whole + fraction), fraction.length - Number(exponent)];
+}
+
+function formatDecimal(integer, places) {
+  const magnitude = integer < 0n ? -integer : integer;
+  const sign = integer < 0n ? "-" : "";
+  if (places <= 0) return sign + numberFormat.format(magnitude * 10n ** BigInt(-places));
+  const digits = String(magnitude).padStart(places + 1, "0");
+  const whole = numberFormat.format(BigInt(digits.slice(0, -places)));
+  const fraction = digits.slice(-places).replace(/0+$/, "");
+  return sign + whole + (fraction ? "." + fraction : "");
+}
+
+function plainReason(reason, unit) {
+  if (Object.hasOwn(heldReasons, reason)) return heldReasons[reason];
+  const match = reason.match(/^(.+) failed\. Printed estimate (-?[\d.]+(?:e[+-]?\d+)?), calculated (-?[\d.]+(?:e[+-]?\d+)?), tolerance (-?[\d.]+(?:e[+-]?\d+)?)$/i);
+  if (!match) return "This cell needs review. See Technical details for the recorded reason.";
+  const [, description, printed, calculated, tolerance] = match;
+  const { target, calculation } = differences[description] || { target: "total", calculation: "the sum of its parts" };
+  const [printedInteger, printedPlaces] = decimalParts(printed);
+  const [calculatedInteger, calculatedPlaces] = decimalParts(calculated);
+  const places = Math.max(printedPlaces, calculatedPlaces);
+  const delta = printedInteger * 10n ** BigInt(places - printedPlaces)
+    - calculatedInteger * 10n ** BigInt(places - calculatedPlaces);
+  const difference = formatDecimal(delta < 0n ? -delta : delta, places);
+  return "The printed " + target + " " + formatDecimal(printedInteger, printedPlaces)
+    + " does not equal " + calculation + ", " + formatDecimal(calculatedInteger, calculatedPlaces)
+    + (unit ? " (" + unit + ")" : "") + ": a difference of " + difference
+    + ", more than the " + formatDecimal(...decimalParts(tolerance)) + " allowed for rounding.";
+}
+
+function appendCheckAmount(container, cell, selected) {
+  container.append(printedValue(cell));
+  if (selected) container.append(element("span", "this-cell", "this cell"));
+}
+
+function sumTable(peers, selected) {
+  const table = element("table", "check-table sum-table");
+  table.setAttribute("aria-label", "Printed total and its parts");
+  const body = table.createTBody();
+  const first = peers.find(peer => peer.role === "total");
+  for (const { cell, role } of [first, ...peers.filter(peer => peer.role === "component")]) {
+    const row = body.insertRow();
+    if (cell === selected) row.classList.add("selected");
+    const heading = element("th");
+    heading.scope = "row";
+    heading.append(element("span", "check-label", role === "total" ? "printed total" : "part"),
+                   headerPath(cell.row_header_path));
+    row.append(heading);
+    appendCheckAmount(row.insertCell(), cell, cell === selected);
+  }
+  return table;
+}
+
+function differenceTable(peers, selected, columns) {
+  const table = element("table", "check-table difference-table");
+  table.setAttribute("aria-label", "Printed amounts in the subtraction");
+  const header = table.createTHead().insertRow();
+  const data = table.createTBody().insertRow();
+  for (const [pathEnd, label] of columns) {
+    const heading = element("th", "", label);
+    heading.scope = "col";
+    header.append(heading);
+    const { cell } = peers.find(peer => peer.cell.column_header_path.at(-1) === pathEnd);
+    const amount = data.insertCell();
+    if (cell === selected) amount.classList.add("selected");
+    appendCheckAmount(amount, cell, cell === selected);
+  }
+  return table;
+}
+
+function checksCard({ cell, equations }, comparePage) {
+  const held = cell.status === "held";
   const { panel } = card(held ? "Why this cell is held" : "Passed arithmetic checks", "checks-card");
   if (held) {
-    const reasons = element("ul", "check-peers");
-    cell.reasons.forEach(reason => reasons.append(element("li", "", reason)));
-    panel.append(reasons);
+    if (result.altered) {
+      panel.append(element("p", "held-altered", "Demonstration copy. August 2025 Year-to-Date Receipts changed from "
+        + result.altered.printed_before + " to " + result.altered.printed_after + "."));
+    }
+    for (const reason of cell.reasons) panel.append(element("p", "held-reason", plainReason(reason, cell.unit)));
+    const next = element("div", "held-next");
+    next.append(element("p", "", "Compare the printed numbers on page " + cell.page + "."), comparePage);
+    panel.append(next);
   }
   if (!cell.arithmetic_checks.length) {
     const message = held ? "No passed checks recorded for this cell."
@@ -785,21 +1038,37 @@ function checksCard({ cell, equations }) {
   const list = element("ul", "checks");
   for (const check of cell.arithmetic_checks) {
     const item = element("li");
-    item.append(element("span", "check-title", check.description));
-    item.append(element("span", "peer-role", "Selected cell · " + check.role));
-    const peers = element("ul", "check-peers");
-    for (const peer of equations.get(equationKey(check))) {
-      if (peer.cell === cell) continue;
-      const line = element("li");
-      line.append(headerPath(peer.cell.row_header_path), " · ", headerPath(peer.cell.column_header_path),
-                  " · ", printedValue(peer.cell), " ", element("span", "peer-role", "(" + peer.role + ")"));
-      peers.append(line);
+    const peers = equations.get(equationKey(check));
+    const difference = differences[check.description];
+    item.append(element("span", "check-title", difference?.title || "Printed total = sum of its parts"),
+                element("span", "check-pass", "within rounding"));
+    const path = difference ? cell.column_header_path.slice(0, -1) : cell.column_header_path;
+    if (path.length) {
+      const context = element("p", "check-context");
+      context.append(headerPath(path));
+      item.append(context);
     }
-    item.append(peers);
+    item.append(difference ? differenceTable(peers, cell, difference.columns) : sumTable(peers, cell));
     list.append(item);
   }
   panel.append(list);
   return panel;
+}
+
+function technicalDetails(cell) {
+  const details = element("details", "detail-card technical");
+  details.append(element("summary", "", "Technical details"),
+                 element("p", "", "Box in PDF points: left, top, right, bottom, measured from the top-left corner of the unrotated page."));
+  const coordinates = element("p");
+  coordinates.append(element("code", "", cell.bbox.map(point => point.toFixed(2)).join(", ")));
+  details.append(coordinates);
+  if (cell.reasons.length) {
+    details.append(element("p", "", "Recorded reasons"));
+    const reasons = element("ul");
+    for (const reason of cell.reasons) reasons.append(element("li", "", reason));
+    details.append(reasons);
+  }
+  return details;
 }
 
 async function assertSuccess(response) {
@@ -818,10 +1087,12 @@ async function assertSuccess(response) {
 function showRefusal(notice, error) {
   const issues = error.issues || [{ message: error.message }];
   notice.replaceChildren(...issues.map(({ code, message }) => {
-    const line = element("p", "notice-line");
-    if (code) line.append(element("code", "", code));
-    line.append(element("span", "", message));
-    return line;
+    const issue = element("div", "notice-issue");
+    const heading = Object.hasOwn(refusalHeadings, code) ? refusalHeadings[code] : "This request could not be completed";
+    issue.append(element("h3", "", heading), element("p", "", message),
+                 element("p", "", "Choose one of the Treasury months above, or upload a Monthly Treasury Statement PDF."));
+    if (code) issue.append(element("p", "notice-code", "Code: " + code));
+    return issue;
   }));
   notice.hidden = false;
 }
@@ -895,8 +1166,9 @@ async function loadPaper(cell, statement, signal) {
            markedByServer: false };
 }
 
-function sourceCard(cell, statement, signal) {
-  const { panel, heading } = card("Original PDF · page " + cell.page, "source-card");
+function sourceCard(cell, statement, signal, comparePage) {
+  const title = (statement.altered ? "Altered copy" : "Original PDF") + " · page " + cell.page;
+  const { panel, heading } = card(title, "source-card");
   const open = element("button", "button", "Open full page");
   open.type = "button";
   open.disabled = true;
@@ -905,19 +1177,18 @@ function sourceCard(cell, statement, signal) {
   const loading = element("p", "source-loading", "Loading PDF evidence…");
   loading.setAttribute("role", "status");
   mat.append(loading);
-  const coordinates = cell.bbox.map(point => point.toFixed(2)).join(", ");
-  const caption = element("p", "source-note", "PDF points from unrotated top left · " + coordinates);
-  caption.hidden = true;
-  panel.append(mat, caption);
+  panel.append(mat);
   loadPaper(cell, statement, signal).then(paper => {
     mat.replaceChildren(paperView(paper, true));
-    caption.hidden = false;
-    open.disabled = false;
-    open.addEventListener("click", () => {
-      document.getElementById("dialog-title").textContent = "Original PDF · page " + cell.page;
+    const showPage = () => {
+      document.getElementById("dialog-title").textContent = title;
       document.getElementById("dialog-page").replaceChildren(paperView(paper));
       sourceDialog.showModal();
-    });
+    };
+    for (const button of [open, comparePage]) {
+      button.disabled = false;
+      button.addEventListener("click", showPage);
+    }
   }).catch(error => {
     if (signal.aborted) return;
     const notice = element("div", "notice");
@@ -949,8 +1220,11 @@ function toggleEntry(entry, row, detail, button) {
   row.classList.add("is-open");
   const layout = element("div", "detail-layout");
   const left = element("div", "detail-side");
-  left.append(excerptCard(entry), checksCard(entry));
-  layout.append(left, sourceCard(entry.cell, result, controller.signal));
+  const comparePage = element("button", "button", "Open full page");
+  comparePage.type = "button";
+  comparePage.disabled = true;
+  left.append(excerptCard(entry), checksCard(entry, comparePage), technicalDetails(entry.cell));
+  layout.append(left, sourceCard(entry.cell, result, controller.signal, comparePage));
   const holder = element("td");
   holder.colSpan = 5;
   holder.append(layout);
@@ -959,10 +1233,17 @@ function toggleEntry(entry, row, detail, button) {
 }
 
 function showResult(payload, { label, month, geometry = {} }) {
-  result = { month, pages: payload.source_pages || [], geometry };
+  const altered = payload.altered;
+  result = { month, pages: payload.source_pages || [], geometry, altered };
+  alteredBanner.hidden = !altered;
+  alteredBanner.textContent = altered
+    ? "Altered copy for demonstration: in the August 2025 statement, the printed Year-to-Date Receipts total was changed from "
+      + altered.printed_before + " to " + altered.printed_after
+      + " (+1,000, millions of U.S. dollars). The real statement gives 471 checked, 18 unchecked, 0 held."
+    : "";
   entries = indexTables(payload.tables);
   resultLabel.textContent = label;
-  filter = "all";
+  filter = altered ? "held" : "all";
   updateTally();
   renderRows();
 }
@@ -971,6 +1252,7 @@ async function submitIntake(getResult, pending) {
   requestError.hidden = true;
   requestStatus.textContent = pending;
   const buttons = [monthForm, uploadForm].map(form => form.querySelector('[type="submit"]'));
+  buttons.push(alteredButton);
   buttons.forEach(button => { button.disabled = true; });
   try {
     const [payload, metadata] = await getResult();
@@ -979,8 +1261,7 @@ async function submitIntake(getResult, pending) {
     showRefusal(requestError, error);
   } finally {
     requestStatus.textContent = "";
-    buttons[0].disabled = false;
-    buttons[1].disabled = Boolean(sample);
+    buttons.forEach(button => { button.disabled = false; });
   }
 }
 
@@ -1015,6 +1296,14 @@ uploadForm.addEventListener("submit", event => {
   }, "Processing the uploaded PDF…");
 });
 
+alteredButton.addEventListener("click", () => {
+  submitIntake(async () => {
+    const response = await assertSuccess(await fetch("/demo/altered", { headers: { [geometryHeader]: "1" } }));
+    const geometry = JSON.parse(response.headers.get(geometryHeader)) || {};
+    return [await response.json(), { label: "Altered copy · 2025-08", geometry }];
+  }, "Preparing the altered demonstration copy…");
+});
+
 function displaySample() {
   showResult(sample, { label: "Treasury statement · 2024-11", geometry: sample.geometry });
   const example = entries.find(({ table, cell }) => table.number === 1
@@ -1027,34 +1316,44 @@ function displaySample() {
   }
 }
 
-function addInterfaces(id, names) {
-  const list = document.getElementById(id);
+function copyButton(code, label) {
   const feedback = document.getElementById("copy-feedback");
-  for (const name of names) {
+  const button = element("button", "button", "Copy");
+  button.type = "button";
+  button.setAttribute("aria-label", "Copy " + label);
+  button.addEventListener("click", async () => {
+    let copied = false;
+    try {
+      await navigator.clipboard.writeText(code.textContent);
+      copied = true;
+    } catch {
+      const selection = window.getSelection();
+      const range = document.createRange();
+      range.selectNodeContents(code);
+      selection.removeAllRanges();
+      selection.addRange(range);
+      copied = document.execCommand("copy");
+      if (copied) selection.removeAllRanges();
+    }
+    feedback.textContent = copied ? "Copied " + label : "Selected " + label + " for copying.";
+  });
+  return button;
+}
+
+function addInterfaces(id, interfaces) {
+  const list = document.getElementById(id);
+  for (const [name, description] of interfaces) {
     const line = element("li");
     const code = element("code", "", name);
-    const button = element("button", "button", "Copy");
-    button.type = "button";
-    button.setAttribute("aria-label", "Copy " + name);
-    button.addEventListener("click", async () => {
-      let copied = false;
-      try {
-        await navigator.clipboard.writeText(name);
-        copied = true;
-      } catch {
-        const selection = window.getSelection();
-        const range = document.createRange();
-        range.selectNodeContents(code);
-        selection.removeAllRanges();
-        selection.addRange(range);
-        copied = document.execCommand("copy");
-        if (copied) selection.removeAllRanges();
-      }
-      feedback.textContent = copied ? "Copied " + name : "Selected " + name + " for copying.";
-    });
-    line.append(code, button);
+    line.append(code, copyButton(code, name), element("p", "", description));
     list.append(line);
   }
+}
+
+function addExampleCopy(id, label) {
+  const code = document.getElementById(id);
+  const heading = document.getElementById(id + "-heading");
+  heading.append(copyButton(code, label));
 }
 
 document.getElementById("palette").addEventListener("change", event => {
@@ -1066,19 +1365,37 @@ document.getElementById("agent-jump").addEventListener("click", () => {
 });
 sourceDialog.addEventListener("close", () => document.getElementById("dialog-page").replaceChildren());
 
+const origin = location.origin;
+document.getElementById("http-origin").textContent = origin === "null" ? "Use the address of the running HTTP server." : origin;
+const exampleOrigin = origin === "null" ? "http://localhost:8765" : origin;
+document.getElementById("curl-example").textContent = [
+  "curl -G '" + exampleOrigin + "/statements/202508/cell'",
+  "  --data-urlencode 'table=1'",
+  "  --data-urlencode 'row_path=FY 2025'",
+  "  --data-urlencode 'row_path=August'",
+  "  --data-urlencode 'column_path=Receipts'",
+].join(" \\" + "\n");
 addInterfaces("http-interfaces", [
-  "GET /statements/{yyyymm}/tables",
-  "GET /statements/{yyyymm}/summary",
-  "GET /statements/{yyyymm}/cell",
-  "GET /statements/{yyyymm}/find",
-  "GET /statements/{yyyymm}/page/{n}.png",
-  "POST /tables",
-  "GET /tables/{result_id}.html",
-  "GET /trace/{result_id}",
+  ["GET /statements/{yyyymm}/tables", "Returns Tables 1 and 4 with their cells, status and source locations."],
+  ["GET /statements/{yyyymm}/summary", "Returns table metadata, status counts and available row and column header paths."],
+  ["GET /statements/{yyyymm}/cell", "Pass table, repeat row_path for each row heading and column_path for each column heading, in order. Returns the exact cell, any checks and a page image link."],
+  ["GET /statements/{yyyymm}/find", "Pass q to find up to ten cells with those words in their row or column headings."],
+  ["GET /statements/{yyyymm}/page/{n}.png", "Pass the page number (starting at 1). Optional bbox=left,top,right,bottom highlights a box in unrotated PDF points. Optional scale is 1 through 3, default 2. Returns a PNG."],
+  ["POST /tables", "Upload a PDF as multipart field file. Returns id, tables, html and trace. Add ?include_pages=1 for PNG page images in source_pages."],
+  ["GET /tables/{result_id}.html", "Use the id returned by POST /tables as result_id to open the HTML result page."],
+  ["GET /trace/{result_id}", "Use the id returned by POST /tables as result_id to get the processing trace as JSON."],
+  ["GET /demo/altered", "Takes no arguments. Returns the upload result fields, page images and alteration details for a demonstration copy of August 2025."],
 ]);
 addInterfaces("mcp-interfaces", [
-  "load_statement_file", "get_cell", "get_source_image", "find_cells", "verified_table",
+  ["load_statement_file", "Pass a local PDF path to get a statement_id and the table header paths."],
+  ["get_cell", "Pass statement_id, table, row_path and column_path to look up one cell."],
+  ["get_source_image", "Pass statement_id, page and bbox to get a PNG crop with the cell highlighted."],
+  ["find_cells", "Pass statement_id and query to find up to ten cells by their heading words."],
+  ["verified_table", "Pass pdf_base64 to get the whole result, including unchecked and held cells."],
 ]);
+addExampleCopy("curl-example", "curl example");
+addExampleCopy("mcp-config", "MCP client configuration");
+addExampleCopy("mcp-cell-example", "get_cell arguments");
 
 if (sample) {
   document.getElementById("sample-note").hidden = false;
@@ -1089,6 +1406,7 @@ if (sample) {
   for (const control of uploadForm.elements) control.disabled = true;
   displaySample();
 } else {
+  document.getElementById("altered-option").hidden = false;
   updateTally();
   renderRows();
   const requested = new URLSearchParams(location.search).get("month");
