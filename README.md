@@ -70,7 +70,7 @@ A scored cell must match the Treasury Fiscal Data API on its value and both full
 | 2025-08 | Fetched after the code was frozen | 381/381 | 36/381 | [2025-08](eval/RESULTS_202508_FRESH.md) |
 | 2024-07 | Fetched after the code was frozen | 378/378 | 36/378 | [2024-07](eval/RESULTS_202407_FRESH.md) |
 
-Before the footnote fix, the pipeline scored 359/373 and held 130 of 510 cells read in 2025-03, scored 374/388 and held 145 of 528 in 2026-06, and scored 395/410 and held 144 of 543 in 2026-09 (the fix now reads 465, 483 and 492 cells in those months and holds none). The fix uses font size, baseline lift, and adjacency to separate superscript footnote markers from amounts. [Earlier results](eval/RESULTS.md) · [2026-09 results](eval/RESULTS_202609_FRESH.md)
+Before the footnote fix, the pipeline scored 359/373 and held 130 of 510 cells read in 2025-03, scored 374/388 and held 145 of 528 in 2026-06, and scored 395/410 and held 144 of 543 in 2026-09 (the fix now reads 465, 483 and 492 cells in those months and holds none; the earlier version also read the footnote text printed under the tables as extra table rows, 45 more cells in 2025-03 and 2026-06 and 51 in 2026-09). The fix uses font size, baseline lift, and adjacency to separate superscript footnote markers from amounts. [Earlier results](eval/RESULTS.md) · [2026-09 results](eval/RESULTS_202609_FRESH.md)
 
 Cell states below count all pipeline output, including cells with no API amount. For example, 2026-09 had 492 output cells and 410 scored cells.
 
