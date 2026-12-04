@@ -139,7 +139,7 @@ def test_wrong_unit_holds_cells(pdf):
     assert all(cell.status == "held" and any("unit" in reason for reason in cell.reasons) for cell in table.cells.values())
     html = document_html([table])
     assert 'class="held"' in html
-    assert '<span class="cell-status">Held for review</span>' in html
+    assert '<span class="cell-status">Held</span>' in html
 
 
 def test_bad_proposal_falls_back_and_valid_proposal_can_supply_relationships(pdf):

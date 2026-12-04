@@ -182,13 +182,13 @@ def test_home_has_supported_scope_and_month_choices():
             response = await client.get("/")
             assert response.status_code == 200
             assert response.headers["content-type"].startswith("text/html")
-            assert "Table 1 and Table 4</strong> only from U.S. Monthly Treasury Statement PDFs." in response.text
+            assert "only <strong>Table 1 and Table 4</strong> of U.S. Monthly Treasury Statement PDFs." in response.text
             assert TOOL_NAME in response.text
             assert 'class="palette-2"' in response.text
             for month in ("202407", "202411", "202503", "202508", "202606", "202609"):
                 assert f'name="month" type="radio" value="{month}"' in response.text
             assert 'value="202508" checked' in response.text
-            assert f"for the {main.MAX_RESULTS} most recent results from all users, until it restarts" in response.text
+            assert f"the {main.MAX_RESULTS} most recent results, counted across all users, until the server restarts" in response.text
 
     asyncio.run(check())
 

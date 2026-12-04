@@ -10,8 +10,8 @@ from verify import Cell, VerifiedTable
 
 STATUS_LABELS = {
     "arithmetic_checked": "Arithmetic checked",
-    "read_unchecked": "Read, arithmetic unchecked",
-    "held": "Held for review",
+    "read_unchecked": "Read, unchecked",
+    "held": "Held",
 }
 
 

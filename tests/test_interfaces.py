@@ -116,7 +116,7 @@ def test_http_upload_html_and_trace():
                 assert markup.ids[cell["aria-describedby"]] == "span"
                 assert cell["class"] == payload["status"]
             assert '<span class="cell-status">Arithmetic checked</span>' in body["html"]
-            assert '<span class="cell-status">Read, arithmetic unchecked</span>' in body["html"]
+            assert '<span class="cell-status">Read, unchecked</span>' in body["html"]
             assert {step["step"] for step in body["trace"]} == {"extract", "structure", "verify", "render"}
 
     asyncio.run(check())
@@ -191,3 +191,22 @@ def test_mcp_registered_tool_via_stdio():
                 assert invalid.isError
 
     asyncio.run(check())
+
+
+def test_rendered_status_labels_match_the_home_legend():
+    page = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
+    render = (ROOT / "render" / "__init__.py").read_text(encoding="utf-8")
+    assert '"read_unchecked": "Read, unchecked"' in render
+    assert '"held": "Held"' in render
+    assert "Read, arithmetic unchecked" not in render
+    assert "Held for review" not in render
+    assert "<dt><strong>Read, unchecked</strong></dt>" in page
+    assert "<dt><strong>Held</strong></dt>" in page
+
+
+def test_zero_tolerance_reason_explains_that_rounding_is_not_allowed():
+    page = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
+    reason = page.split("function plainReason(reason, unit, entry) {", 1)[1].split("\n}", 1)[0]
+    assert "if (Number(tolerance) === 0)" in reason
+    assert "this table's note does not mention rounding, so no difference is allowed." in reason
+    assert "allowed for rounding (half a unit for each of the " in reason
