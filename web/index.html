@@ -592,6 +592,8 @@ input[type="file"]::file-selector-button { margin-inline-end: .6rem; cursor: poi
     text-align: right;
   }
   .difference-table tbody td::before { content: attr(data-column-label) ":"; color: var(--text-muted); text-align: left; }
+  .difference-table tbody td { justify-content: flex-end; }
+  .difference-table tbody td::before { margin-inline-end: auto; }
 }
 @media (max-width: 480px) {
   .cells .state { gap: .22rem; font-size: .66rem; }
