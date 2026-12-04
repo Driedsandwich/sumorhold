@@ -188,7 +188,8 @@ def test_home_has_supported_scope_and_month_choices():
             for month in ("202407", "202411", "202503", "202508", "202606", "202609"):
                 assert f'name="month" type="radio" value="{month}"' in response.text
             assert 'value="202508" checked' in response.text
-            assert f"the {main.MAX_RESULTS} most recent results, counted across all users, until the server restarts" in response.text
+            assert f"in memory for the {main.MAX_RESULTS} most recent uploads and altered copies from all users, until it restarts" in response.text
+            assert "Each can be opened only at its own address, which contains a random ID." in response.text
 
     asyncio.run(check())
 
