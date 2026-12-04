@@ -40,3 +40,5 @@ Input `heldout/mts_202407.pdf` and matching API snapshots. PyMuPDF 1.26.7.
 | PDF-local | 0 | 0 | 0 | 0 | 0 |
 | After offline API checks | 0 | 0 | 0 | 0 | 0 |
 Inputs fetched from the official Treasury sources on 2026-12-03 at 17:21 JST, after the last change to the pipeline code (17:02 JST). The extract, structure, verify and render code and pipeline.py have not changed since these months were fetched (git history); later commits added interfaces and documentation only.
+
+Note added 2026-12-04: render/ later changed only the display names of the three states in the HTML result page ("Read, unchecked" and "Held", commit "Make state legend a three-item list; tidy check and retention text", 2026-12-04 14:37 JST). The extract, structure and verify code and pipeline.py are still unchanged since ee82e0d (17:02 JST), and the JSON output is the same (2026-09 output hash 0a34bf04bce2046a).
