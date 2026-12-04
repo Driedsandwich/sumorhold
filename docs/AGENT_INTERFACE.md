@@ -258,6 +258,9 @@ Run `uvicorn api.main:app` with the repository requirements installed.
 | `GET /statements/{yyyymm}/find` | `q` (string) | 200 with a `cells` array of up to ten matches |
 | `GET /statements/{yyyymm}/page/{n}.png` | Optional `bbox` (four comma-separated numbers) and `scale` (1.0 through 3.0, default 2.0) | 200 with a full-page `image/png`, highlighted when `bbox` is supplied |
 | `POST /tables` | Optional `include_pages=1` | 201 with the processed tables, HTML, and trace, plus `source_pages` when requested |
+| `GET /tables/{result_id}.html` | None (use the `id` returned by `POST /tables`) | 200 with the result page as HTML |
+| `GET /trace/{result_id}` | None (use the `id` returned by `POST /tables`) | 200 with the processing trace as JSON |
+| `GET /demo/altered` | None | 200 with a demonstration result in the same format as `POST /tables?include_pages=1`, plus an `altered` field: the August 2025 statement with one printed total changed in memory (Table 1, FY 2025 → Year-to-Date, Receipts, 4,690,953 → 4,691,953). It is not a real statement. |
 
 Use one query parameter per header level, ordered from the outermost heading
 to the innermost. Values are URL-encoded by the HTTP client.

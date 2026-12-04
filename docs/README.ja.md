@@ -41,6 +41,8 @@ curl --fail-with-body -F 'file=@data/mts_202411.pdf' http://127.0.0.1:8000/table
 - 対象外の PDF には HTTP 422 を返します。`detail` に `code` と `message` があり、表題が不足する場合は `missing_tables` に表番号が入ります。容量超過は HTTP 413 です。
 - `GET /tables/{id}.html` は読み上げ用の見出しを関連付けた HTML を返します。
 - `GET /trace/{id}` は採用した見出し推定方法、単位の根拠、検査の通過・失敗・スキップ、保留数を返します。
+- `GET /statements/{yyyymm}/summary`・`/tables`・`/cell`・`/find`・`/page/{n}.png` は、201501 から今月までの月の公開の PDF をサーバーが財務省から取り込み、アップロード無しで返します（照らしたのは 6 か月だけで、書式の変わった月は断ることがあります）。引数と例は [AGENT_INTERFACE.md](AGENT_INTERFACE.md) にあります。
+- `GET /demo/altered` は引数を取らず、2025 年 8 月の明細の印刷された合計を 1 か所だけ記憶の中で変えた写し（表 1 の FY 2025 → Year-to-Date の Receipts を 4,690,953 から 4,691,953 へ）を処理した結果を返します。保留の状態を試すための写しで、本物の明細ではありません。
 - MCP クライアントでは起動コマンドに仮想環境の Python、引数に `mcp_server.py` の絶対パスを指定します。stdio の `verified_table` に `pdf_base64` として PDF を渡すと、HTTP と同じ `tables`、`html`、`trace` が構造化 JSON で返ります。
 
 このコアはテキストレイヤーのある対応レイアウトを対象とします。OCR、別の表形式、見出しをまたぐ複数ページの表、永続化は未実装です。PDF の上限は 10 MiB・100 ページです。後から参照する GET のために、直近 16 件をメモリに保持します。コンテナ構成は [deploy/README.md](deploy/README.md) にあります。
