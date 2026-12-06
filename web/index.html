@@ -757,13 +757,13 @@ input[type="file"]::file-selector-button { margin-inline-end: .6rem; cursor: poi
           <p class="agent-note">Replace the two paths in the example (the Python in .venv and mcp_server.py) with absolute paths on the machine running the client.</p>
           <pre tabindex="0"><code id="mcp-config">{
   "mcpServers": {
-    "{{TOOL_NAME}}": {
+    "{{MCP_KEY}}": {
       "command": "/absolute/path/to/repo/.venv/bin/python",
       "args": ["/absolute/path/to/repo/mcp_server.py"]
     }
   }
 }</code></pre>
-          <p class="agent-note">Add this to the configuration file of the app that runs your agent (its MCP client; the file's name and place depend on the app). If the file already has an <code>mcpServers</code> object, add only the <code>{{TOOL_NAME}}</code> entry inside it.</p>
+          <p class="agent-note">Add this to the configuration file of the app that runs your agent (its MCP client; the file's name and place depend on the app). If the file already has an <code>mcpServers</code> object, add only the <code>{{MCP_KEY}}</code> entry inside it.</p>
           <div class="example-heading" id="mcp-cell-example-heading"><h4>Example arguments for <code>get_cell</code></h4></div>
           <p class="agent-note">The August 2025 PDF, the same statement as the example above, is in the repository as <code>heldout/mts_202508.pdf</code>. Load it with <code>load_statement_file</code> and use the returned <code>statement_id</code> here.</p>
           <pre tabindex="0"><code id="mcp-cell-example">{
