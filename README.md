@@ -131,7 +131,7 @@ The cell answer for that request is `344315` (printed `344,315`, millions of U.S
 ```json
 {
   "mcpServers": {
-    "mts-tables": {
+    "sumorhold": {
       "command": "/absolute/path/to/repo/.venv/bin/python",
       "args": ["/absolute/path/to/repo/mcp_server.py"]
     }

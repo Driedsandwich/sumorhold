@@ -1,6 +1,6 @@
 # Agent interface
 
-The `mts-tables` service exposes Tables 1 and 4 from a Monthly Treasury Statement.
+SumOrHold exposes Tables 1 and 4 from a Monthly Treasury Statement.
 Start with the summary to discover header paths, use search to narrow the choices,
 and send both paths to retrieve a single cell and its PDF evidence.
 
@@ -26,7 +26,7 @@ and the location of the server script.
 ```json
 {
   "mcpServers": {
-    "mts-tables": {
+    "sumorhold": {
       "command": "/path/to/venv/bin/python",
       "args": ["/path/to/repo/mcp_server.py"]
     }
