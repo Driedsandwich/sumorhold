@@ -10,8 +10,8 @@ The PDF must be a *Monthly Treasury Statement* containing **Table 1** (monthly r
 
 | Resource | Address |
 | --- | --- |
-| Web demo | `https://x535-tables-trial.vercel.app` |
-| Walkthrough video | `https://youtu.be/70RifPrQ-2g` |
+| Web demo | `https://sumorhold.vercel.app` |
+| Walkthrough video | `https://youtu.be/5FJvwckgdrs` |
 | Repository | `https://github.com/Driedsandwich/sumorhold` |
 
 ## Why it matters
@@ -133,7 +133,7 @@ The web page at `/warden` replays one saved run of each scenario. It does not ca
 
 ## Try it
 
-**Web.** Open `https://x535-tables-trial.vercel.app`. It loads the August 2025 statement and shows how many cells are in each state; `https://x535-tables-trial.vercel.app/?month=202609` opens another tested month. Select a count to filter the list, then open a row (click or Enter) to see the table excerpt, the PDF page with the cell's box drawn on it, and the printed arithmetic the cell passed. To try your own file, choose a PDF and select Process PDF; non-MTS PDFs are refused with a message. Locally, the same page is at `http://localhost:8765/`.
+**Web.** Open `https://sumorhold.vercel.app`. It loads the August 2025 statement and shows how many cells are in each state; `https://sumorhold.vercel.app/?month=202609` opens another tested month. Select a count to filter the list, then open a row (click or Enter) to see the table excerpt, the PDF page with the cell's box drawn on it, and the printed arithmetic the cell passed. To try your own file, choose a PDF and select Process PDF; non-MTS PDFs are refused with a message. Locally, the same page is at `http://localhost:8765/`.
 
 **Try a held cell.** Select **Try an altered copy**, or call the demo endpoint below. The server makes an in-memory demonstration copy of the August 2025 statement and changes the printed Table 1 FY 2025 Year-to-Date Receipts total from `4,690,953` to `4,691,953` (millions of U.S. dollars). The result describes a copy made for demonstration. For the official figures, use the August 2025 month lookup. The demo copy has 469 arithmetic-checked cells, 18 unchecked cells, and 2 held cells (Year-to-Date Receipts and Deficit/Surplus).
 
@@ -150,8 +150,8 @@ curl --noproxy localhost --fail-with-body -F 'file=@data/mts_202411.pdf' http://
 **Lookup by month.** The demo fetches the official statement for the month you name.
 
 ```sh
-curl "https://x535-tables-trial.vercel.app/statements/202508/summary"
-curl -G "https://x535-tables-trial.vercel.app/statements/202508/cell" \
+curl "https://sumorhold.vercel.app/statements/202508/summary"
+curl -G "https://sumorhold.vercel.app/statements/202508/cell" \
   --data-urlencode "table=1" --data-urlencode "row_path=FY 2025" \
   --data-urlencode "row_path=August" --data-urlencode "column_path=Receipts"
 ```
