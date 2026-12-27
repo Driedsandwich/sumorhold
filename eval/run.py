@@ -353,6 +353,12 @@ def show_month_summary(monthly: dict[str, list[Comparison]], held_before: int, h
               f"{len(checks) - len(matched)} | {count - len(checks)} |")
 
 
+def printed_threshold(page: pymupdf.Page, top: float, bottom: float) -> Decimal | None:
+    text = page.get_text(clip=(page.rect.x0, top, page.rect.x1, bottom))
+    bound = re.search(r"\(\*\*\)\s*Less than absolute value of \$([\d,]+)", text)
+    return Decimal(bound[1].replace(",", "")) / 1_000_000 if bound else None
+
+
 def run(data_dir: Path | None = None, month: str = "202411") -> None:
     from pipeline import process_pdf
 
@@ -371,9 +377,7 @@ def run(data_dir: Path | None = None, month: str = "202411") -> None:
             page_index, top, bottom = regions[number]
             page = document[page_index]
             fragments = table_fragments(page, top, bottom)
-            text = page.get_text(clip=(page.rect.x0, top, page.rect.x1, bottom))
-            bound = re.search(r"\(\*\*\)\s*Less than absolute value of \$([\d,]+)", text)
-            threshold = Decimal(bound[1].replace(",", "")) / 1_000_000 if bound else None
+            threshold = printed_threshold(page, top, bottom)
             oracle = load_oracle(data_dir / f"api_mts_table_{number}_{month}.json", number)
             outputs = (pipeline_rows(table), raw_rows(fragments), find_tables_rows(fragments))
             results = {method: compare(rows, oracle, number, rounding=True, threshold=threshold)

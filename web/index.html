@@ -455,6 +455,7 @@ input[type="file"]::file-selector-button { margin-inline-end: .6rem; cursor: poi
 .agent-grid h3 { font-size: .88rem; margin-bottom: .35rem; }
 .agent-intro, .agent-note { margin-block: .4rem; font-size: .83rem; }
 .agent-note { overflow-wrap: anywhere; }
+.source-note { margin-top: .8rem; font-size: .83rem; }
 .interfaces { list-style: none; padding: 0; margin: 0; }
 .interfaces li {
   display: grid;
@@ -529,13 +530,14 @@ input[type="file"]::file-selector-button { margin-inline-end: .6rem; cursor: poi
   .masthead .shell {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 10rem;
-    grid-template-areas: "brand agent" "theme-label theme-select";
+    grid-template-areas: "brand agent" "warden warden" "theme-label theme-select";
     gap: .55rem .4rem;
     padding-block: .55rem;
   }
   .brand { grid-area: brand; }
   .header-tools { display: contents; }
   .header-tools a { grid-area: agent; padding-right: .5rem; white-space: nowrap; }
+  .header-tools #warden-link { grid-area: warden; border: 0; padding: 0; }
   .header-tools label { grid-area: theme-label; max-width: none; white-space: nowrap; font-size: .7rem; }
   .header-tools select { grid-area: theme-select; font-size: .75rem; }
   .cells { display: block; min-width: 0; }
@@ -632,6 +634,7 @@ input[type="file"]::file-selector-button { margin-inline-end: .6rem; cursor: poi
   <div class="shell">
     <div class="brand">{{TOOL_NAME}}</div>
     <div class="header-tools">
+      <a id="warden-link" href="/warden">When a reading rule breaks</a>
       <a id="agent-jump" href="#agent-interface">Use with an AI agent</a>
       <label for="palette">Color theme (changes colors only)</label>
       <select id="palette">
@@ -753,7 +756,7 @@ input[type="file"]::file-selector-button { margin-inline-end: .6rem; cursor: poi
           <p class="agent-note">The MCP server runs on your own machine and reads PDF files from it; the HTTP API above is the hosted demo.</p>
           <ul class="interfaces" id="mcp-interfaces"></ul>
           <div class="example-heading" id="mcp-config-heading"><h4>MCP client configuration</h4></div>
-          <p class="agent-note">To set up the MCP server, clone or download the source repository (linked from the hackathon project page); in its folder, run python3 -m venv .venv, then .venv/bin/pip install -r requirements.txt.</p>
+          <p class="agent-note">To set up the MCP server, clone or download the <a href="{{REPO_URL}}">source repository</a>; in its folder, run python3 -m venv .venv, then .venv/bin/pip install -r requirements.txt.</p>
           <p class="agent-note">Replace the two paths in the example (the Python in .venv and mcp_server.py) with absolute paths on the machine running the client.</p>
           <pre tabindex="0"><code id="mcp-config">{
   "mcpServers": {
@@ -784,6 +787,7 @@ input[type="file"]::file-selector-button { margin-inline-end: .6rem; cursor: poi
       </div>
       <p id="copy-feedback" role="status"></p>
     </details>
+    <p class="source-note"><a href="{{REPO_URL}}">Source code on GitHub</a>, released under AGPL-3.0. Treasury statements are U.S. government works.</p>
   </div>
 </footer>
 <dialog class="source-dialog" id="source-dialog" aria-labelledby="dialog-title">

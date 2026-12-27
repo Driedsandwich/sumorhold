@@ -59,6 +59,22 @@ def test_rotated_source_page_uses_unrotated_crop_coordinates():
     assert crop.pixel(center[0] - pixels.x0, center[1] - pixels.y0) == image.pixel(*center)
 
 
+def test_oversized_page_is_refused_before_rendering(pdf):
+    with pymupdf.open(stream=pdf, filetype="pdf") as document:
+        document[4].set_mediabox(pymupdf.Rect(0, 0, 612, 14400))
+        tall = document.tobytes()
+    with pytest.raises(ExtractionError) as error:
+        render_page_png(tall, 5, 1.5)
+    assert error.value.code == "page_too_large"
+    assert render_page_png(pdf, 5, 3).startswith(b"\x89PNG")
+
+
+def test_long_table_number_is_not_a_title(pdf):
+    with pymupdf.open(stream=pdf, filetype="pdf") as document:
+        document[0].insert_text((30, 60), f"Table {'9' * 5000}. Summary", fontsize=0.1)
+        assert len(process_pdf(document.tobytes())[0]) == 2
+
+
 @pytest.mark.parametrize(("kwargs", "code"), [
     ({"page": 0}, "page_not_found"),
     ({"page": 999}, "page_not_found"),

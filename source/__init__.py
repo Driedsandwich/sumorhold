@@ -9,6 +9,9 @@ import pymupdf
 from extract import BBox, ExtractionError
 
 
+MAX_IMAGE_PIXELS = 10_000_000  # A US Letter page at scale 3 is about 4.4 million.
+
+
 class SourceError(ExtractionError):
     """A source image request could not be fulfilled."""
 
@@ -80,6 +83,9 @@ def _page_image(
         if padding is not None:
             rect = rect * page.rotation_matrix
             clip = page.rect & (rect + (-padding, -padding, padding, padding))
+    area = clip or page.rect
+    if area.width * matrix.a * area.height * matrix.d > MAX_IMAGE_PIXELS:
+        raise SourceError("The page is too large to render as an image.", code="page_too_large")
     pixmap = page.get_pixmap(matrix=matrix, clip=clip)
     dpi = round(72 * matrix.a)
     pixmap.set_dpi(dpi, dpi)

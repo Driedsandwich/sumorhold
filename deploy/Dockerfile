@@ -9,10 +9,14 @@ RUN python -m pip install --no-cache-dir -r requirements.txt
 COPY agent ./agent
 COPY api ./api
 COPY extract ./extract
+COPY rules ./rules
 COPY render ./render
+COPY runs ./runs
 COPY source ./source
 COPY structure ./structure
 COPY verify ./verify
+COPY warden ./warden
+COPY eval/run.py ./eval/run.py
 COPY web ./web
 COPY app_info.py pipeline.py mcp_server.py ./
 

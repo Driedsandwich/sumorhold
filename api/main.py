@@ -23,9 +23,13 @@ from app_info import TOOL_NAME
 from extract import ExtractionError
 from pipeline import MAX_PDF_BYTES, PDF_LOCK, process_pdf
 from render import render_result, table_json
+from runs.budget import Budget
+from runs.replay import replay_html
+from runs.store import RunStore
 from source import SourceError, render_page_png, render_pages
 from verify import VerifiedTable
 from web import home_html, page_geometry
+from web.warden import SAVED as SAVED_WARDEN_RUNS, warden_html
 
 
 app = FastAPI(title=TOOL_NAME)
@@ -58,6 +62,8 @@ class Result:
 
 results: OrderedDict[str, Result] = OrderedDict()
 results_lock = Lock()
+run_store = RunStore()
+run_budget = Budget()
 
 
 def lookup(result_id: str) -> Result:
@@ -71,6 +77,16 @@ def lookup(result_id: str) -> Result:
 @app.get("/", response_class=HTMLResponse, include_in_schema=False)
 def home() -> HTMLResponse:
     return HTMLResponse(home_html(MAX_RESULTS))
+
+
+@app.get("/warden", response_class=HTMLResponse, include_in_schema=False)
+def warden_page() -> HTMLResponse:
+    return HTMLResponse(warden_html())
+
+
+@app.get("/warden/{scenario}.json")
+def warden_record(scenario: Literal["footnote_drift", "heading_rename"]) -> Response:
+    return Response((SAVED_WARDEN_RUNS / f"{scenario}.json").read_bytes(), media_type="application/json")
 
 
 @app.post("/tables", status_code=201)
@@ -114,6 +130,32 @@ def html_view(result_id: str) -> HTMLResponse:
 @app.get("/trace/{result_id}")
 def trace_view(result_id: str) -> dict:
     return {"id": result_id, "steps": lookup(result_id).trace}
+
+
+@app.get("/runs")
+def list_runs() -> dict:
+    return {"runs": run_store.list()}
+
+
+@app.get("/runs/budget")
+def budget_view() -> dict:
+    return run_budget.snapshot()
+
+
+@app.get("/runs/{run_id}.html", response_class=HTMLResponse)
+def run_replay(run_id: str) -> HTMLResponse:
+    run = run_store.get(run_id)
+    if run is None:
+        raise HTTPException(404, "Run not found")
+    return HTMLResponse(replay_html(run), headers={"Cache-Control": "no-store"})
+
+
+@app.get("/runs/{run_id}")
+def run_detail(run_id: str) -> dict:
+    run = run_store.get(run_id)
+    if run is None:
+        raise HTTPException(404, "Run not found")
+    return run.to_dict()
 
 
 class SummaryQuery(BaseModel):

@@ -83,7 +83,7 @@ Cell states below count all pipeline output, including cells with no API amount.
 | 2025-08 | 471 | 18 | 0 |
 | 2024-07 | 468 | 18 | 0 |
 
-The 18 `read_unchecked` cells are the same positions every month: Table 4, Individual Income Taxes, the Withheld, Presidential Election Campaign Fund, and Other rows, in the Refunds and Receipts columns of each period. Nothing is printed there (the JSON marks them `kind: "blank"`, and the Treasury API has no value for them either); those rows print only Gross Receipts. A check that needs one of these blanks is not run (2025-08 skips 15 such checks), so no check on them passes. Every printed entry in Tables 1 and 4 of these 6 months, including `(**)` and `--` marks, took part in a printed total or difference that agreed.
+In each month, the 18 cells marked `read_unchecked` (shown on the page as "Read, unchecked") are blank cells, always at the same positions: Table 4, Individual Income Taxes, the Withheld, Presidential Election Campaign Fund, and Other rows, in the Refunds and Receipts columns of each period. Nothing is printed there (the JSON marks them `kind: "blank"`, and the Fiscal Data API has no value for them either); those rows print only Gross Receipts. A check that needs one of these blanks is not run (15 such checks in each month), so no check on them passes. Every printed entry in Tables 1 and 4 of these 6 months, including the `(**)` mark (less than $500,000) and the `......` mark (no transactions), took part in a printed total or difference that agreed.
 
 ## Comparison with a language model given one prompt
 
@@ -98,6 +98,38 @@ Each month had 3 runs with `claude-sonnet-5-5`, the same prompt asking for value
 Two earlier 2026-09 runs were not Sonnet-only (the CLI also consulted a second, larger model during the run) and both scored 410/410. They are reported here and excluded from the table, which lists Sonnet-only runs.
 
 Reading accuracy was close. Every value miss across the 9 runs came from a superscript footnote mark copied as requested, such as `¹526,812`. Header-path-only misses occurred in 2026-09, with 36, 24, and 9 per run as some `Total --` rows moved between parent headings. The pipeline separates footnote marks, ties cells to page coordinates, checks printed arithmetic, and runs without a model call. The recorded 2026-09 JSON had the same SHA-256 hash across 3 runs, with prefix `0a34bf04bce2046a`. [Comparison notes](eval/LLM_COMPARE_3RUNS.md)
+
+## Repairing a reading rule
+
+The extractor depends on a few layout rules, such as the word at the head of the first column and the size and height of a footnote mark. When a rule no longer fits, the tool holds numbers or refuses the table. Warden is a command-line workflow that proposes a new rule and tests it before a person decides.
+
+| Role | Who does it | What it does |
+| --- | --- | --- |
+| Watch | Code | Opens an incident when the table is refused or a number is held |
+| Repair | A language model | Reads evidence through three read-only tools and proposes new heading words or footnote measurements |
+| Gate | Code | Reads the target and the reference months again with the proposed rule, and rejects it if a check fails, a reference month changes in any cell, or the target still has a held cell. A target that was readable before may not lose rows, cells or passing checks, and a changed value needs a passing check. In a target that was refused before, every number needs one |
+| Approval | A person | Accepts or rejects a proposal that passed. The current rule stays in use until then |
+
+The model cannot change the arithmetic checks, the rounding allowance or the reasons for holding a number. The proposal has no fields for them.
+
+Both scenarios are experiments we set up. One uses the original March 2025 PDF with footnote recognition switched off on purpose. The other uses an altered copy of the August 2025 PDF in which `Period` was replaced with `Interval`.
+
+| Scenario | With the starting rule | With the proposed rule |
+| --- | --- | --- |
+| Footnote recognition off, March 2025 | 13 cells held, 9 checks failed, 238 passed | 0 held, 0 failed, 254 passed |
+| Renamed heading, altered August 2025 | Table 1 refused | 489 cells read, 0 held |
+
+In the heading scenario we supplied the first proposal ourselves, as a control: accept only `Interval`. Gate rejected it because the other five months were refused. The model then proposed accepting either word, and all six months passed. In the footnote scenario the only reference month, November 2024, reads the same with or without footnote recognition, so the printed totals of March 2025 did the deciding. Gate also rejected five deliberately wrong footnote limits.
+
+Every run of these scenarios that we made with a model is counted here. Each setup ran each scenario three times.
+
+| Setup | Runs that ended with a passing proposal waiting for approval |
+| --- | ---: |
+| GPT-6.2 Sol, medium effort, Codex CLI with its own tools disabled (the runs shown on the site) | 6/6 |
+| GPT-6.2 Sol, Codex CLI with its own tools enabled (in one run it opened unrelated local files, so we disabled them) | 6/6 |
+| DeepSeek V4.1 Flash through opencode with its tools enabled, 90-second limit | 0/6, mostly timeouts |
+
+The web page at `/warden` replays one saved run of each scenario. It does not call a model or change a rule. The counts above describe the setups; six runs are too few to rank the models. [How Warden works](docs/WARDEN.md) · [Footnote run](web/warden/footnote_drift.json) · [Heading run](web/warden/heading_rename.json)
 
 ## Try it
 
@@ -230,12 +262,13 @@ done
 ## Limits
 
 - Only MTS Tables 1 and 4 in the supported text layout are in scope. The parser needs a PDF text layer, and layout changes may cause an upload to be refused.
-- The Treasury API is derived from the same statements. Agreement measures extraction and heading association. The arithmetic checks cover relationships among the printed amounts.
+- The Fiscal Data API is derived from the same statements. Agreement measures extraction and heading association. The arithmetic checks cover relationships among the printed amounts.
+- Warden has been tried on two scenarios we set up, with two kinds of rule. Approval changes the rules for that local command-line scenario only. The web, HTTP and MCP entry points keep the default rules.
 - The evaluation covers 6 months from 2024-07 through 2026-09. The pipeline held no cells on those statements. The `mutated_total` test demonstrates a hold on an altered copy of a statement with a changed printed total.
 
 ## AI tool disclosure
 
-AI assistance was used for these kinds of work: drafting the core code and the footnote fix from written specifications, writing tests, reviewing diffs, running and summarizing the measurements, drafting documentation, proposing and blind-scoring candidate names, and synthesizing the demo video's narration voice. The scope, the design decisions, and every reported number were checked against script output before they were written here. The language model in the comparison section (given one prompt to copy both tables) is a measured baseline, not part of the build.
+AI assistance was used for these kinds of work: drafting the core code, the footnote fix and Warden from written specifications, producing layout sketches for the Warden page, writing tests, reviewing diffs, running and summarizing the measurements, drafting documentation, proposing candidate names, and synthesizing the demo video's narration voice. The reported numbers come from scripts and records in this repository. The language model in the comparison section (given one prompt to copy both tables) is a measured baseline, not part of the build. Warden's Repair role calls a language model when an operator runs it. The web demo does not.
 
 ## Sources and license
 

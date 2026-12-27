@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{TOOL_NAME}} · Repairing a reading rule</title>
+<style>
+/* PALETTE */
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--background); color: var(--text); font: 16px/1.5 system-ui, sans-serif; }
+h1, h2, h3, h4, p, figure, ol { margin: 0; }
+a { color: var(--focus); text-underline-offset: .2em; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+.mono, pre, .reading { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; }
+.shell { width: min(100% - 5rem, 76rem); margin-inline: auto; }
+.masthead { border-bottom: 1px solid var(--surface-strong); }
+.masthead .shell { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 64px; }
+.brand { color: var(--result); font: 720 1.12rem/1 ui-monospace, "Cascadia Mono", Consolas, monospace; letter-spacing: -.04em; }
+main { padding-block: 1.6rem 3rem; }
+.intro { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: .8rem 2rem; }
+h1 { color: var(--result); font-size: 1.12rem; font-weight: 700; }
+.intro p { color: var(--text-muted); font-size: .9rem; }
+.tabs { display: flex; flex-wrap: wrap; gap: .4rem; }
+.tabs a { min-height: 40px; display: inline-flex; align-items: center; padding: .4rem .85rem; border: 1px solid var(--border); border-radius: 4px; color: var(--text); font-size: .9rem; font-weight: 650; text-decoration: none; }
+.tabs a[aria-current] { background: var(--source-tint); border-color: var(--focus); box-shadow: inset 0 -2px var(--focus); }
+.scenario { margin-top: 1.5rem; }
+.lead { display: flex; justify-content: space-between; align-items: end; gap: 1rem 2.5rem; flex-wrap: wrap; }
+.lead h2 { color: var(--result); font-size: clamp(1.9rem, 3.2vw, 2.75rem); line-height: 1.1; letter-spacing: -.045em; font-weight: 720; }
+.lead > div { flex: 1 1 28rem; }
+.lead > div p { margin-top: .5rem; color: var(--text-muted); max-width: 44rem; }
+.status { display: grid; padding: .6rem 1rem .65rem; border-inline-start: 4px solid var(--decision-3); background: var(--held-surface); }
+.status b { font-size: 1.06rem; }
+.status span { font-size: .88rem; }
+.part { margin-top: 1.4rem; color: var(--result); font-size: 1rem; font-weight: 700; }
+.readings { display: grid; grid-template-columns: 1.1fr 1fr 1fr; margin-top: .5rem; border-block: 1px solid var(--border); }
+.readings > div { padding: .9rem 1.4rem 1.05rem; border-inline-start: 1px solid var(--surface-strong); }
+.readings > div:first-child { padding-inline-start: 0; border: 0; }
+.readings h4 { color: var(--text-muted); font-size: .85rem; font-weight: 650; }
+.printed img { display: block; height: 4.6rem; max-width: 100%; margin-top: .5rem; object-fit: contain; object-position: left; }
+.reading { margin: .4rem 0 .3rem; color: var(--result); font-size: clamp(1.45rem, 2.7vw, 2.3rem); line-height: 1.2; font-weight: 600; letter-spacing: -.05em; }
+.words { font-family: system-ui, sans-serif; letter-spacing: -.035em; }
+.tag { display: inline-block; padding: .16rem .5rem; border-radius: 3px; font-size: .84rem; font-weight: 650; white-space: nowrap; }
+.tag.held { background: var(--held-surface); }
+.tag.checked { background: var(--checked-surface); }
+.steps { list-style: none; padding: 0; margin-top: .9rem; }
+.step { display: grid; grid-template-columns: 12.5rem minmax(0, 1fr); }
+.who { position: relative; width: 100%; padding: .7rem 1rem 1.2rem 2rem; border: 0; background: none; color: inherit; font: inherit; text-align: start; display: block; }
+.who b, .who > span:not(.dot) { display: block; }
+.who > span:not(.dot) { color: var(--text-muted); font-size: .86rem; }
+.who::before { content: ""; position: absolute; inset: 0 auto 0 .49rem; width: 2px; background: var(--border); }
+.step:first-child .who::before { top: 1.2rem; }
+.step:last-child .who::before { bottom: auto; height: 1.2rem; }
+.dot { position: absolute; left: 0; top: .98rem; width: 1.1rem; height: 1.1rem; border: 2px solid var(--accent); border-radius: 50%; background: var(--background); }
+.evidence { padding: .55rem 0 2rem 1.8rem; }
+.evidence h4 { color: var(--result); font-size: 1.32rem; line-height: 1.3; letter-spacing: -.02em; }
+.evidence > * + * { margin-top: .8rem; }
+.evidence p { max-width: 44rem; }
+.evidence figure img { display: block; width: min(100%, 44rem); border: 1px solid var(--border); }
+figcaption, caption { color: var(--text-muted); font-size: .87rem; text-align: start; }
+figcaption { margin-top: .35rem; }
+caption { padding-bottom: .35rem; }
+.scroll { overflow-x: auto; }
+table { border-collapse: collapse; font-size: .95rem; }
+th, td { padding: .55rem 1.35rem .55rem 0; border-bottom: 1px solid var(--surface-strong); text-align: start; vertical-align: top; }
+thead th { border-color: var(--border); font-size: .87rem; white-space: nowrap; }
+tbody th { font-weight: 450; min-width: 13rem; }
+td { font-variant-numeric: tabular-nums; }
+small { display: block; color: var(--text-muted); font-size: .85rem; }
+pre { width: fit-content; max-width: 100%; margin: 0; padding: .6rem .8rem; background: var(--surface); font-size: .87rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+.controls { display: flex; align-items: center; gap: .6rem; margin-top: .6rem; }
+.controls button { min-height: 44px; padding: .4rem 1.1rem; border: 1px solid var(--accent); border-radius: 4px; background: var(--background); color: var(--text); font: inherit; font-weight: 650; cursor: pointer; }
+.controls .next { background: var(--accent); color: var(--on-accent); }
+.controls button:disabled { background: var(--surface); border-color: var(--surface-strong); color: var(--text-muted); cursor: default; }
+.controls output { color: var(--text-muted); font-size: .9rem; }
+.about { margin-top: 2.4rem; padding-top: 1rem; border-top: 1px solid var(--border); color: var(--text-muted); font-size: .9rem; }
+.about p { max-width: 58rem; }
+.about p + p { margin-top: .5rem; }
+
+/* With scripting, one step opens beside the line. Without it, every step stays readable in order. */
+.js .steps { position: relative; min-height: var(--open-height, 24rem); }
+.js .step { grid-template-columns: 12.5rem; }
+.js .who { cursor: pointer; }
+.js .who:hover b { text-decoration: underline; text-underline-offset: .2em; }
+.js .evidence { position: absolute; inset: 0 0 auto 14.3rem; padding-block: .55rem 0; display: none; }
+.js .step.open .evidence { display: block; }
+.js .step.open .dot { background: var(--accent); }
+.js .step.open .who { background: var(--surface); }
+.js .step.open .who::before { background: var(--accent); }
+
+@media (max-width: 760px) {
+  .shell { width: min(100% - 2rem, 76rem); }
+  .status { width: 100%; }
+  .readings { grid-template-columns: 1fr 1fr; }
+  .readings > div { padding: .8rem .8rem .9rem; }
+  .printed { grid-column: 1 / -1; border-bottom: 1px solid var(--surface-strong) !important; }
+  .readings > div:nth-child(2) { padding-inline-start: 0; border: 0; }
+  .step, .js .step { grid-template-columns: minmax(0, 1fr); }
+  .who { padding-bottom: .7rem; }
+  .evidence, .js .evidence { position: static; padding: .6rem 0 1.6rem; }
+  th, td { padding-inline-end: .8rem; }
+  tbody th { min-width: 8.5rem; }
+  .js .steps { min-height: 0; }
+  .step:last-child .who::before { height: 1.2rem; }
+}
+</style>
+</head>
+<body>
+<header class="masthead"><div class="shell">
+  <span class="brand">{{TOOL_NAME}}</span>
+  <a href="/">Back to the Treasury tables</a>
+</div></header>
+<main class="shell">
+  <div class="intro">
+    <div>
+      <h1>What happens when a reading rule stops fitting</h1>
+      <p>Replay of saved runs from 25 December 2026. This page does not call a model or change any rule.</p>
+    </div>
+    <nav class="tabs" aria-label="Saved runs">{{TABS}}</nav>
+  </div>
+  {{SCENARIOS}}
+  <div class="controls" hidden>
+    <button type="button" class="back">Previous step</button>
+    <button type="button" class="next">Next step</button>
+    <output aria-live="polite"></output>
+  </div>
+  <div class="about">
+    <p>Model in these runs: GPT-6.2 Sol at medium effort, called through a command line with its own tools disabled. It had three
+    read-only ways to look at the PDF and could submit at most two proposals. We ran each scenario three times with this setup, and all
+    six runs ended with a passing proposal waiting for approval. The first run of each scenario is shown.</p>
+    <p>The full step records: <a href="/warden/footnote_drift.json">footnote run</a> and
+    <a href="/warden/heading_rename.json">heading run</a>.</p>
+    <p><a href="{{REPO_URL}}">Source code on GitHub</a>, released under AGPL-3.0. Treasury statements are U.S. government works.</p>
+  </div>
+</main>
+<script>
+document.documentElement.classList.add("js");
+const scenarios = [...document.querySelectorAll(".scenario")];
+const tabs = [...document.querySelectorAll(".tabs a")];
+const controls = document.querySelector(".controls");
+const [back, next] = controls.querySelectorAll("button");
+const place = controls.querySelector("output");
+const opened = new Map(scenarios.map((item) => [item, 0]));
+let current = scenarios[0];
+
+function show(index) {
+  const steps = [...current.querySelectorAll(".step")];
+  const at = Math.max(0, Math.min(steps.length - 1, index));
+  opened.set(current, at);
+  steps.forEach((step, number) => {
+    step.classList.toggle("open", number === at);
+    step.querySelector(".who").setAttribute("aria-expanded", number === at);
+  });
+  back.disabled = at === 0;
+  next.disabled = at === steps.length - 1;
+  place.textContent = `Step ${at + 1} of ${steps.length}${next.disabled ? ". End of this run." : ""}`;
+  fit();
+}
+
+function fit() {
+  const panel = current.querySelector(".open .evidence");
+  if (panel) current.querySelector(".steps").style.setProperty("--open-height", `${panel.offsetHeight}px`);
+}
+
+function choose(id) {
+  current = scenarios.find((item) => item.id === id) || scenarios[0];
+  current.querySelector(".steps").before(controls);
+  scenarios.forEach((item) => { item.hidden = item !== current; });
+  tabs.forEach((tab) => {
+    if (tab.hash === `#${current.id}`) tab.setAttribute("aria-current", "true");
+    else tab.removeAttribute("aria-current");
+  });
+  show(opened.get(current));
+}
+
+document.querySelectorAll(".step").forEach((step) => {
+  const line = step.querySelector(".who");
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "who";
+  button.append(...line.childNodes);
+  line.replaceWith(button);
+  button.addEventListener("click", () => show([...step.parentNode.children].indexOf(step)));
+});
+tabs.forEach((tab) => tab.addEventListener("click", (event) => {
+  event.preventDefault();
+  history.replaceState(null, "", tab.hash);
+  choose(tab.hash.slice(1));
+}));
+back.addEventListener("click", () => show(opened.get(current) - 1));
+next.addEventListener("click", () => show(opened.get(current) + 1));
+document.addEventListener("keydown", (event) => {
+  if (event.altKey || event.ctrlKey || event.metaKey || event.target.closest(".scroll")) return;
+  if (event.key === "ArrowLeft") show(opened.get(current) - 1);
+  else if (event.key === "ArrowRight") show(opened.get(current) + 1);
+});
+window.addEventListener("resize", fit);
+controls.hidden = false;
+choose(location.hash.slice(1));
+</script>
+</body>
+</html>

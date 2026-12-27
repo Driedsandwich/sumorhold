@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pymupdf
 
-from app_info import MCP_KEY, TOOL_NAME
+from app_info import MCP_KEY, REPO_URL, TOOL_NAME
 
 
 WEB = Path(__file__).resolve().parent
@@ -20,6 +20,7 @@ def home_html(max_results: int, sample: dict | None = None) -> str:
     html = (WEB / "index.html").read_text(encoding="utf-8")
     return (html.replace("/* PALETTES */", "\n".join(palettes))
             .replace("{{MCP_KEY}}", escape(MCP_KEY))
+            .replace("{{REPO_URL}}", escape(REPO_URL))
             .replace("{{TOOL_NAME}}", escape(TOOL_NAME))
             .replace("{{MAX_RESULTS}}", str(max_results))
             .replace("{{SAMPLE_JSON}}", json.dumps(sample, separators=(",", ":")).replace("<", "\\u003c")))

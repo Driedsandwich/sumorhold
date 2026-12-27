@@ -1,0 +1,238 @@
+{
+  "schema_version": 1,
+  "id": "mts-202411",
+  "title": "Monthly Treasury Statement · November 2024",
+  "origin": "saved",
+  "status": "completed",
+  "started_at": "2026-12-22T00:20:01.034767+00:00",
+  "ended_at": "2026-12-22T00:20:01.366361+00:00",
+  "stop_reason": null,
+  "inputs": [
+    {
+      "name": "mts_202411.pdf",
+      "sha256": "26ec4a3e39fea74da4df17a0beddc86957866b58d4f28be357ef2c1476c6f86d"
+    }
+  ],
+  "steps": [
+    {
+      "seq": 1,
+      "role": "extractor",
+      "kind": "tool_call",
+      "name": "Extract candidate grid",
+      "input": {
+        "table": 1
+      },
+      "output": {
+        "page": 5,
+        "bbox": [
+          0,
+          84.49890899658203,
+          612.0,
+          305.077880859375
+        ],
+        "candidate_rows": 18,
+        "amount_columns": 3
+      },
+      "outcome": "ok",
+      "reason": "Extracted the grid from the PDF.",
+      "duration_ms": null,
+      "usage": {
+        "calls": 0,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": "0"
+      },
+      "parent_seq": null
+    },
+    {
+      "seq": 2,
+      "role": "structurer",
+      "kind": "decision",
+      "name": "Infer table structure",
+      "input": {
+        "table": 1
+      },
+      "output": {
+        "method": "geometry",
+        "unit": "millions of U.S. dollars",
+        "unit_evidence": "[$ millions]"
+      },
+      "outcome": "ok",
+      "reason": "Inferred headers and units from the grid.",
+      "duration_ms": null,
+      "usage": {
+        "calls": 0,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": "0"
+      },
+      "parent_seq": 1
+    },
+    {
+      "seq": 3,
+      "role": "verifier",
+      "kind": "check",
+      "name": "Check table arithmetic",
+      "input": {
+        "table": 1
+      },
+      "output": {
+        "arithmetic": {
+          "passed": 22,
+          "failed": 0,
+          "skipped": 0
+        }
+      },
+      "outcome": "ok",
+      "reason": "Ran the arithmetic checks.",
+      "duration_ms": null,
+      "usage": {
+        "calls": 0,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": "0"
+      },
+      "parent_seq": 2
+    },
+    {
+      "seq": 4,
+      "role": "extractor",
+      "kind": "tool_call",
+      "name": "Extract candidate grid",
+      "input": {
+        "table": 4
+      },
+      "output": {
+        "page": 10,
+        "bbox": [
+          0,
+          8.570012092590332,
+          612.0,
+          592.3489990234375
+        ],
+        "candidate_rows": 50,
+        "amount_columns": 9
+      },
+      "outcome": "ok",
+      "reason": "Extracted the grid from the PDF.",
+      "duration_ms": null,
+      "usage": {
+        "calls": 0,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": "0"
+      },
+      "parent_seq": null
+    },
+    {
+      "seq": 5,
+      "role": "structurer",
+      "kind": "decision",
+      "name": "Infer table structure",
+      "input": {
+        "table": 4
+      },
+      "output": {
+        "method": "geometry",
+        "unit": "millions of U.S. dollars",
+        "unit_evidence": "[$ millions]"
+      },
+      "outcome": "ok",
+      "reason": "Inferred headers and units from the grid.",
+      "duration_ms": null,
+      "usage": {
+        "calls": 0,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": "0"
+      },
+      "parent_seq": 4
+    },
+    {
+      "seq": 6,
+      "role": "verifier",
+      "kind": "check",
+      "name": "Check table arithmetic",
+      "input": {
+        "table": 4
+      },
+      "output": {
+        "arithmetic": {
+          "passed": 210,
+          "failed": 0,
+          "skipped": 15
+        }
+      },
+      "outcome": "ok",
+      "reason": "Ran the arithmetic checks.",
+      "duration_ms": null,
+      "usage": {
+        "calls": 0,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": "0"
+      },
+      "parent_seq": 5
+    },
+    {
+      "seq": 7,
+      "role": "reporter",
+      "kind": "check",
+      "name": "Count table cells",
+      "input": {
+        "table": 1
+      },
+      "output": {
+        "cells": 48,
+        "status_counts": {
+          "arithmetic_checked": 48,
+          "read_unchecked": 0,
+          "held": 0
+        }
+      },
+      "outcome": "ok",
+      "reason": "Counted verified cells by status.",
+      "duration_ms": null,
+      "usage": {
+        "calls": 0,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": "0"
+      },
+      "parent_seq": 3
+    },
+    {
+      "seq": 8,
+      "role": "reporter",
+      "kind": "check",
+      "name": "Count table cells",
+      "input": {
+        "table": 4
+      },
+      "output": {
+        "cells": 351,
+        "status_counts": {
+          "arithmetic_checked": 333,
+          "read_unchecked": 18,
+          "held": 0
+        }
+      },
+      "outcome": "ok",
+      "reason": "Counted verified cells by status.",
+      "duration_ms": null,
+      "usage": {
+        "calls": 0,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": "0"
+      },
+      "parent_seq": 6
+    }
+  ],
+  "totals": {
+    "calls": 0,
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "cost_usd": "0"
+  }
+}

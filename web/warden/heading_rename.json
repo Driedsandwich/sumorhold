@@ -1,0 +1,641 @@
+{
+  "schema_version": 1,
+  "id": "762bbc2c11e549929731a9fb08947fb7",
+  "title": "Warden · heading_rename",
+  "origin": "injected_fault",
+  "status": "stopped",
+  "started_at": "2026-12-24T16:01:49.705960+00:00",
+  "ended_at": "2026-12-24T16:02:10.600346+00:00",
+  "stop_reason": "human_gate",
+  "inputs": [
+    {
+      "name": "mts_202508.heading_rename.pdf",
+      "sha256": "1e482519dfab297853720bdff9c2b2125306f5e4900046d7bddc43af11f679d0"
+    },
+    {
+      "name": "mts_202407.pdf",
+      "sha256": "1eac248011b962ba40d5f95be0895a91bb108b69b5d18bdc332080302224b082"
+    },
+    {
+      "name": "mts_202411.pdf",
+      "sha256": "26ec4a3e39fea74da4df17a0beddc86957866b58d4f28be357ef2c1476c6f86d"
+    },
+    {
+      "name": "mts_202503.pdf",
+      "sha256": "71e58133060198071823d19ae2a7ed2eae393a15205e9ec717e4d41d159deb1b"
+    },
+    {
+      "name": "mts_202606.pdf",
+      "sha256": "6889ee8daa187101dcea66828a89686727b6e77a5342ca8c0a3274839bbc7510"
+    },
+    {
+      "name": "mts_202609.pdf",
+      "sha256": "fcabeccdc7052960ffe8ec2c8a539aed9c1f49d47aedc2cbee39d50f0585e7db"
+    }
+  ],
+  "steps": [
+    {
+      "seq": 1,
+      "role": "Watch",
+      "kind": "decision",
+      "name": "Start scenario",
+      "input": {
+        "command": "warden run --scenario heading_rename --control-patch",
+        "rules": {
+          "table_1_headings": [
+            "Period"
+          ],
+          "table_4_headings": [
+            "Classification"
+          ],
+          "footnote": {
+            "max_size_ratio": 0.8,
+            "min_rise_ratio": 0.2,
+            "max_rise_ratio": 0.75,
+            "max_gap_pt": 1.0
+          }
+        },
+        "rules_sha256": "797ef90a4adb374637b76dfc8a1d0ec7dce536a5562e926b6be202de54ece1fd",
+        "schema": "LayoutRules / RulePatch / Warden JSON turn v1",
+        "model_adapter": "CommandModel",
+        "model_command": {
+          "executable": "sol.sh",
+          "argv_sha256": "55aa6d00b521db00d2b3a3ab0b0dd6d8c7e5c7a3903591b298d5f2b430b5e6a1"
+        },
+        "usage": "Model calls are counted. Tokens and USD are unavailable."
+      },
+      "output": {
+        "candidate_baseline_months": [
+          "202407",
+          "202411",
+          "202503",
+          "202606",
+          "202609"
+        ]
+      },
+      "outcome": "ok",
+      "reason": "In-memory copy of the August 2025 PDF. Its Table 1 Period heading was replaced with Interval.",
+      "duration_ms": null,
+      "usage": {
+        "calls": 0,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": "0"
+      },
+      "parent_seq": null
+    },
+    {
+      "seq": 2,
+      "role": "Watch",
+      "kind": "handoff",
+      "name": "Read target month",
+      "input": {
+        "month": "202508"
+      },
+      "output": {
+        "rejection": "This tool accepts Monthly Treasury Statement PDFs containing Table 1 and Table 4. The uploaded PDF was rejected. Table 1 is missing its Period header.",
+        "held": 0,
+        "rows": 0,
+        "cells": 0,
+        "passed": 0,
+        "failed": 0
+      },
+      "outcome": "held",
+      "reason": "Incident handed to Repair and Gate.",
+      "duration_ms": 69,
+      "usage": {
+        "calls": 0,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": "0"
+      },
+      "parent_seq": 1
+    },
+    {
+      "seq": 3,
+      "role": "Gate",
+      "kind": "check",
+      "name": "Select clean baseline months",
+      "input": {},
+      "output": {
+        "months": [
+          "202407",
+          "202411",
+          "202503",
+          "202606",
+          "202609"
+        ],
+        "excluded": {}
+      },
+      "outcome": "ok",
+      "reason": "Reran each reference PDF under the starting rules.",
+      "duration_ms": 1677,
+      "usage": {
+        "calls": 0,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": "0"
+      },
+      "parent_seq": 2
+    },
+    {
+      "seq": 4,
+      "role": "Repair",
+      "kind": "handoff",
+      "name": "Submit diagnosis",
+      "input": {
+        "attempt": 1,
+        "source": "control"
+      },
+      "output": {
+        "patch": {
+          "base_sha256": "797ef90a4adb374637b76dfc8a1d0ec7dce536a5562e926b6be202de54ece1fd",
+          "table_1_headings": [
+            "Interval"
+          ]
+        }
+      },
+      "outcome": "ok",
+      "reason": "The first patch was supplied for the control test.",
+      "duration_ms": null,
+      "usage": {
+        "calls": 0,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": "0"
+      },
+      "parent_seq": 3
+    },
+    {
+      "seq": 5,
+      "role": "Gate",
+      "kind": "check",
+      "name": "Test the patch",
+      "input": {
+        "attempt": 1,
+        "baseline_months": [
+          "202407",
+          "202411",
+          "202503",
+          "202606",
+          "202609"
+        ]
+      },
+      "output": {
+        "reasons": [
+          "Baseline 202407 refused: This tool accepts Monthly Treasury Statement PDFs containing Table 1 and Table 4. The uploaded PDF was rejected. Table 1 is missing its Interval header.",
+          "Baseline 202411 refused: This tool accepts Monthly Treasury Statement PDFs containing Table 1 and Table 4. The uploaded PDF was rejected. Table 1 is missing its Interval header.",
+          "Baseline 202503 refused: This tool accepts Monthly Treasury Statement PDFs containing Table 1 and Table 4. The uploaded PDF was rejected. Table 1 is missing its Interval header.",
+          "Baseline 202606 refused: This tool accepts Monthly Treasury Statement PDFs containing Table 1 and Table 4. The uploaded PDF was rejected. Table 1 is missing its Interval header.",
+          "Baseline 202609 refused: This tool accepts Monthly Treasury Statement PDFs containing Table 1 and Table 4. The uploaded PDF was rejected. Table 1 is missing its Interval header."
+        ],
+        "months": {
+          "202508": {
+            "rejection": null,
+            "held": 0,
+            "rows": 84,
+            "cells": 489,
+            "passed": 262,
+            "failed": 0
+          },
+          "202407": {
+            "rejection": "This tool accepts Monthly Treasury Statement PDFs containing Table 1 and Table 4. The uploaded PDF was rejected. Table 1 is missing its Interval header.",
+            "held": 0,
+            "rows": 0,
+            "cells": 0,
+            "passed": 0,
+            "failed": 0
+          },
+          "202411": {
+            "rejection": "This tool accepts Monthly Treasury Statement PDFs containing Table 1 and Table 4. The uploaded PDF was rejected. Table 1 is missing its Interval header.",
+            "held": 0,
+            "rows": 0,
+            "cells": 0,
+            "passed": 0,
+            "failed": 0
+          },
+          "202503": {
+            "rejection": "This tool accepts Monthly Treasury Statement PDFs containing Table 1 and Table 4. The uploaded PDF was rejected. Table 1 is missing its Interval header.",
+            "held": 0,
+            "rows": 0,
+            "cells": 0,
+            "passed": 0,
+            "failed": 0
+          },
+          "202606": {
+            "rejection": "This tool accepts Monthly Treasury Statement PDFs containing Table 1 and Table 4. The uploaded PDF was rejected. Table 1 is missing its Interval header.",
+            "held": 0,
+            "rows": 0,
+            "cells": 0,
+            "passed": 0,
+            "failed": 0
+          },
+          "202609": {
+            "rejection": "This tool accepts Monthly Treasury Statement PDFs containing Table 1 and Table 4. The uploaded PDF was rejected. Table 1 is missing its Interval header.",
+            "held": 0,
+            "rows": 0,
+            "cells": 0,
+            "passed": 0,
+            "failed": 0
+          }
+        }
+      },
+      "outcome": "rejected",
+      "reason": "Patch rejected.",
+      "duration_ms": 654,
+      "usage": {
+        "calls": 0,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": "0"
+      },
+      "parent_seq": 4
+    },
+    {
+      "seq": 6,
+      "role": "Repair",
+      "kind": "decision",
+      "name": "Read model turn",
+      "input": {
+        "retry": false
+      },
+      "output": {
+        "turn": {
+          "kind": "tool",
+          "tool": {
+            "name": "held"
+          }
+        }
+      },
+      "outcome": "ok",
+      "reason": "Validated the JSON turn.",
+      "duration_ms": 4826,
+      "usage": {
+        "calls": 1,
+        "input_tokens": null,
+        "output_tokens": null,
+        "cost_usd": null
+      },
+      "parent_seq": 5
+    },
+    {
+      "seq": 7,
+      "role": "Repair",
+      "kind": "tool_call",
+      "name": "held",
+      "input": {
+        "name": "held"
+      },
+      "output": {
+        "rejection": "This tool accepts Monthly Treasury Statement PDFs containing Table 1 and Table 4. The uploaded PDF was rejected. Table 1 is missing its Period header."
+      },
+      "outcome": "ok",
+      "reason": "Read bounded evidence from the incident PDF.",
+      "duration_ms": 0,
+      "usage": {
+        "calls": 0,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": "0"
+      },
+      "parent_seq": 6
+    },
+    {
+      "seq": 8,
+      "role": "Repair",
+      "kind": "decision",
+      "name": "Read model turn",
+      "input": {
+        "retry": false
+      },
+      "output": {
+        "turn": {
+          "kind": "tool",
+          "tool": {
+            "name": "heading_lines",
+            "table": 1
+          }
+        }
+      },
+      "outcome": "ok",
+      "reason": "Validated the JSON turn.",
+      "duration_ms": 4451,
+      "usage": {
+        "calls": 1,
+        "input_tokens": null,
+        "output_tokens": null,
+        "cost_usd": null
+      },
+      "parent_seq": 5
+    },
+    {
+      "seq": 9,
+      "role": "Repair",
+      "kind": "tool_call",
+      "name": "heading_lines",
+      "input": {
+        "name": "heading_lines",
+        "table": 1
+      },
+      "output": {
+        "lines": [
+          {
+            "id": "heading:1:5:1",
+            "text": "[$ millions]",
+            "bbox": [
+              288.0954895019531,
+              55.517181396484375,
+              325.0485534667969,
+              65.54118347167969
+            ],
+            "page": 5
+          },
+          {
+            "id": "heading:1:5:2",
+            "text": "Interval Receipts Outlays Deficit/Surplus (-)",
+            "bbox": [
+              124.84549713134766,
+              66.56920623779297,
+              557.3334350585938,
+              76.89421081542969
+            ],
+            "page": 5
+          },
+          {
+            "id": "heading:1:5:3",
+            "text": "FY 2024",
+            "bbox": [
+              29.345500946044922,
+              84.91720581054688,
+              55.805511474609375,
+              94.94120788574219
+            ],
+            "page": 5
+          },
+          {
+            "id": "heading:1:5:4",
+            "text": "October 403,434 469,997 66,564",
+            "bbox": [
+              33.23750305175781,
+              94.82919311523438,
+              544.1605834960938,
+              104.38419342041016
+            ],
+            "page": 5
+          },
+          {
+            "id": "heading:1:5:5",
+            "text": "November 274,830 588,842 314,012",
+            "bbox": [
+              33.23750305175781,
+              104.62918090820312,
+              544.20263671875,
+              114.1841812133789
+            ],
+            "page": 5
+          },
+          {
+            "id": "heading:1:5:6",
+            "text": "December 429,311 558,665 129,354",
+            "bbox": [
+              33.23750305175781,
+              114.42922973632812,
+              544.20263671875,
+              123.9842300415039
+            ],
+            "page": 5
+          },
+          {
+            "id": "heading:1:5:7",
+            "text": "January 477,320 499,250 21,930",
+            "bbox": [
+              33.23750305175781,
+              124.22921752929688,
+              544.1605834960938,
+              133.78421020507812
+            ],
+            "page": 5
+          },
+          {
+            "id": "heading:1:5:8",
+            "text": "February 271,126 567,401 296,275",
+            "bbox": [
+              33.23750305175781,
+              134.02920532226562,
+              544.20263671875,
+              143.58419799804688
+            ],
+            "page": 5
+          }
+        ]
+      },
+      "outcome": "ok",
+      "reason": "Read bounded evidence from the incident PDF.",
+      "duration_ms": 68,
+      "usage": {
+        "calls": 0,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": "0"
+      },
+      "parent_seq": 8
+    },
+    {
+      "seq": 10,
+      "role": "Repair",
+      "kind": "decision",
+      "name": "Read model turn",
+      "input": {
+        "retry": false
+      },
+      "output": {
+        "turn": {
+          "kind": "final",
+          "cause": "row_heading",
+          "evidence": [
+            "heading:1:5:2"
+          ],
+          "patch": {
+            "base_sha256": "797ef90a4adb374637b76dfc8a1d0ec7dce536a5562e926b6be202de54ece1fd",
+            "table_1_headings": [
+              "Period",
+              "Interval"
+            ]
+          }
+        }
+      },
+      "outcome": "ok",
+      "reason": "Validated the JSON turn.",
+      "duration_ms": 6861,
+      "usage": {
+        "calls": 1,
+        "input_tokens": null,
+        "output_tokens": null,
+        "cost_usd": null
+      },
+      "parent_seq": 5
+    },
+    {
+      "seq": 11,
+      "role": "Repair",
+      "kind": "handoff",
+      "name": "Submit diagnosis",
+      "input": {
+        "attempt": 2,
+        "source": "model"
+      },
+      "output": {
+        "kind": "final",
+        "cause": "row_heading",
+        "evidence": [
+          "heading:1:5:2"
+        ],
+        "patch": {
+          "base_sha256": "797ef90a4adb374637b76dfc8a1d0ec7dce536a5562e926b6be202de54ece1fd",
+          "table_1_headings": [
+            "Period",
+            "Interval"
+          ]
+        }
+      },
+      "outcome": "ok",
+      "reason": "Handed a patch to Gate.",
+      "duration_ms": null,
+      "usage": {
+        "calls": 0,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": "0"
+      },
+      "parent_seq": 10
+    },
+    {
+      "seq": 12,
+      "role": "Gate",
+      "kind": "check",
+      "name": "Test the patch",
+      "input": {
+        "attempt": 2,
+        "baseline_months": [
+          "202407",
+          "202411",
+          "202503",
+          "202606",
+          "202609"
+        ]
+      },
+      "output": {
+        "reasons": [],
+        "months": {
+          "202508": {
+            "rejection": null,
+            "held": 0,
+            "rows": 84,
+            "cells": 489,
+            "passed": 262,
+            "failed": 0
+          },
+          "202407": {
+            "rejection": null,
+            "held": 0,
+            "rows": 83,
+            "cells": 486,
+            "passed": 261,
+            "failed": 0
+          },
+          "202411": {
+            "rejection": null,
+            "held": 0,
+            "rows": 68,
+            "cells": 399,
+            "passed": 232,
+            "failed": 0
+          },
+          "202503": {
+            "rejection": null,
+            "held": 0,
+            "rows": 78,
+            "cells": 465,
+            "passed": 254,
+            "failed": 0
+          },
+          "202606": {
+            "rejection": null,
+            "held": 0,
+            "rows": 82,
+            "cells": 483,
+            "passed": 260,
+            "failed": 0
+          },
+          "202609": {
+            "rejection": null,
+            "held": 0,
+            "rows": 85,
+            "cells": 492,
+            "passed": 263,
+            "failed": 0
+          }
+        }
+      },
+      "outcome": "ok",
+      "reason": "Patch passed all checks.",
+      "duration_ms": 2275,
+      "usage": {
+        "calls": 0,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": "0"
+      },
+      "parent_seq": 11
+    },
+    {
+      "seq": 13,
+      "role": "Gate",
+      "kind": "human_gate",
+      "name": "Await human approval",
+      "input": {},
+      "output": {
+        "status": "awaiting_approval",
+        "scenario": "heading_rename",
+        "patch": {
+          "base_sha256": "797ef90a4adb374637b76dfc8a1d0ec7dce536a5562e926b6be202de54ece1fd",
+          "table_1_headings": [
+            "Period",
+            "Interval"
+          ]
+        },
+        "candidate": {
+          "table_1_headings": [
+            "Period",
+            "Interval"
+          ],
+          "table_4_headings": [
+            "Classification"
+          ],
+          "footnote": {
+            "max_size_ratio": 0.8,
+            "min_rise_ratio": 0.2,
+            "max_rise_ratio": 0.75,
+            "max_gap_pt": 1.0
+          }
+        }
+      },
+      "outcome": "held",
+      "reason": "Candidate ready for a human decision.",
+      "duration_ms": null,
+      "usage": {
+        "calls": 0,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": "0"
+      },
+      "parent_seq": 12
+    }
+  ],
+  "totals": {
+    "calls": 3,
+    "input_tokens": null,
+    "output_tokens": null,
+    "cost_usd": null
+  }
+}

@@ -1,0 +1,570 @@
+{
+  "schema_version": 1,
+  "id": "b8fc755c653c4295af5442c7ae0326ce",
+  "title": "Warden · footnote_drift",
+  "origin": "saved",
+  "status": "stopped",
+  "started_at": "2026-12-24T16:01:26.524916+00:00",
+  "ended_at": "2026-12-24T16:01:49.435262+00:00",
+  "stop_reason": "human_gate",
+  "inputs": [
+    {
+      "name": "mts_202503.pdf",
+      "sha256": "71e58133060198071823d19ae2a7ed2eae393a15205e9ec717e4d41d159deb1b"
+    },
+    {
+      "name": "mts_202411.pdf",
+      "sha256": "26ec4a3e39fea74da4df17a0beddc86957866b58d4f28be357ef2c1476c6f86d"
+    }
+  ],
+  "steps": [
+    {
+      "seq": 1,
+      "role": "Watch",
+      "kind": "decision",
+      "name": "Start scenario",
+      "input": {
+        "command": "warden run --scenario footnote_drift",
+        "rules": {
+          "table_1_headings": [
+            "Period"
+          ],
+          "table_4_headings": [
+            "Classification"
+          ],
+          "footnote": null
+        },
+        "rules_sha256": "71fb97a09000f84dc62ad98fde7938e4d575de51a0c0343ecd81bda7fc1424cf",
+        "schema": "LayoutRules / RulePatch / Warden JSON turn v1",
+        "model_adapter": "CommandModel",
+        "model_command": {
+          "executable": "sol.sh",
+          "argv_sha256": "55aa6d00b521db00d2b3a3ab0b0dd6d8c7e5c7a3903591b298d5f2b430b5e6a1"
+        },
+        "usage": "Model calls are counted. Tokens and USD are unavailable."
+      },
+      "output": {
+        "candidate_baseline_months": [
+          "202411"
+        ]
+      },
+      "outcome": "ok",
+      "reason": "Original Treasury PDFs. The experiment starts with superscript footnote recognition deliberately disabled.",
+      "duration_ms": null,
+      "usage": {
+        "calls": 0,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": "0"
+      },
+      "parent_seq": null
+    },
+    {
+      "seq": 2,
+      "role": "Watch",
+      "kind": "handoff",
+      "name": "Read target month",
+      "input": {
+        "month": "202503"
+      },
+      "output": {
+        "rejection": null,
+        "held": 13,
+        "rows": 78,
+        "cells": 465,
+        "passed": 238,
+        "failed": 9
+      },
+      "outcome": "held",
+      "reason": "Incident handed to Repair and Gate.",
+      "duration_ms": 418,
+      "usage": {
+        "calls": 0,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": "0"
+      },
+      "parent_seq": 1
+    },
+    {
+      "seq": 3,
+      "role": "Gate",
+      "kind": "check",
+      "name": "Select clean baseline months",
+      "input": {},
+      "output": {
+        "months": [
+          "202411"
+        ],
+        "excluded": {}
+      },
+      "outcome": "ok",
+      "reason": "Reran each reference PDF under the starting rules.",
+      "duration_ms": 385,
+      "usage": {
+        "calls": 0,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": "0"
+      },
+      "parent_seq": 2
+    },
+    {
+      "seq": 4,
+      "role": "Repair",
+      "kind": "decision",
+      "name": "Read model turn",
+      "input": {
+        "retry": false
+      },
+      "output": {
+        "turn": {
+          "kind": "tool",
+          "tool": {
+            "name": "held"
+          }
+        }
+      },
+      "outcome": "ok",
+      "reason": "Validated the JSON turn.",
+      "duration_ms": 4974,
+      "usage": {
+        "calls": 1,
+        "input_tokens": null,
+        "output_tokens": null,
+        "cost_usd": null
+      },
+      "parent_seq": 3
+    },
+    {
+      "seq": 5,
+      "role": "Repair",
+      "kind": "tool_call",
+      "name": "held",
+      "input": {
+        "name": "held"
+      },
+      "output": {
+        "cells": [
+          {
+            "id": "cell:4:1:0",
+            "table": 4,
+            "row": 1,
+            "column": 0,
+            "page": 10,
+            "text": "1222,704",
+            "reasons": [
+              "Unrecognized numeric token"
+            ]
+          },
+          {
+            "id": "cell:4:9:2",
+            "table": 4,
+            "row": 9,
+            "column": 2,
+            "page": 10,
+            "text": "94,927",
+            "reasons": [
+              "Receipts vs gross less refunds failed. Printed estimate 94927, calculated 194927, tolerance 1.0"
+            ]
+          },
+          {
+            "id": "cell:4:10:2",
+            "table": 4,
+            "row": 10,
+            "column": 2,
+            "page": 10,
+            "text": "1,479",
+            "reasons": [
+              "Receipts vs gross less refunds failed. Printed estimate 1479, calculated 11479, tolerance 1.0"
+            ]
+          },
+          {
+            "id": "cell:4:11:2",
+            "table": 4,
+            "row": 11,
+            "column": 2,
+            "page": 10,
+            "text": "16",
+            "reasons": [
+              "Receipts vs gross less refunds failed. Printed estimate 16, calculated 116, tolerance 1.0"
+            ]
+          },
+          {
+            "id": "cell:4:12:0",
+            "table": 4,
+            "row": 12,
+            "column": 0,
+            "page": 10,
+            "text": "1-1",
+            "reasons": [
+              "Unrecognized numeric token"
+            ]
+          },
+          {
+            "id": "cell:4:15:2",
+            "table": 4,
+            "row": 15,
+            "column": 2,
+            "page": 10,
+            "text": "16,119",
+            "reasons": [
+              "Receipts vs gross less refunds failed. Printed estimate 16119, calculated 116119, tolerance 1.0"
+            ]
+          },
+          {
+            "id": "cell:4:16:2",
+            "table": 4,
+            "row": 16,
+            "column": 2,
+            "page": 10,
+            "text": "251",
+            "reasons": [
+              "Receipts vs gross less refunds failed. Printed estimate 251, calculated 1251, tolerance 1.0"
+            ]
+          },
+          {
+            "id": "cell:4:17:2",
+            "table": 4,
+            "row": 17,
+            "column": 2,
+            "page": 10,
+            "text": "3",
+            "reasons": [
+              "Receipts vs gross less refunds failed. Printed estimate 3, calculated 13, tolerance 1.0"
+            ]
+          },
+          {
+            "id": "cell:4:18:0",
+            "table": 4,
+            "row": 18,
+            "column": 0,
+            "page": 10,
+            "text": "1(**)",
+            "reasons": [
+              "Unrecognized numeric token"
+            ]
+          },
+          {
+            "id": "cell:4:21:2",
+            "table": 4,
+            "row": 21,
+            "column": 2,
+            "page": 10,
+            "text": "30,206",
+            "reasons": [
+              "Receipts vs gross less refunds failed. Printed estimate 30206, calculated 130206, tolerance 1.0"
+            ]
+          },
+          {
+            "id": "cell:4:22:2",
+            "table": 4,
+            "row": 22,
+            "column": 2,
+            "page": 10,
+            "text": "1,016",
+            "reasons": [
+              "Receipts vs gross less refunds failed. Printed estimate 1016, calculated 11016, tolerance 1.0"
+            ]
+          },
+          {
+            "id": "cell:4:23:2",
+            "table": 4,
+            "row": 23,
+            "column": 2,
+            "page": 10,
+            "text": "2",
+            "reasons": [
+              "Receipts vs gross less refunds failed. Printed estimate 2, calculated 12, tolerance 1.0"
+            ]
+          },
+          {
+            "id": "cell:4:24:0",
+            "table": 4,
+            "row": 24,
+            "column": 0,
+            "page": 10,
+            "text": "1(**)",
+            "reasons": [
+              "Unrecognized numeric token"
+            ]
+          }
+        ],
+        "other_held_cells": 0
+      },
+      "outcome": "ok",
+      "reason": "Read bounded evidence from the incident PDF.",
+      "duration_ms": 0,
+      "usage": {
+        "calls": 0,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": "0"
+      },
+      "parent_seq": 4
+    },
+    {
+      "seq": 6,
+      "role": "Repair",
+      "kind": "decision",
+      "name": "Read model turn",
+      "input": {
+        "retry": false
+      },
+      "output": {
+        "turn": {
+          "kind": "tool",
+          "tool": {
+            "name": "cell_spans",
+            "table": 4,
+            "row": 1,
+            "column": 0
+          }
+        }
+      },
+      "outcome": "ok",
+      "reason": "Validated the JSON turn.",
+      "duration_ms": 5244,
+      "usage": {
+        "calls": 1,
+        "input_tokens": null,
+        "output_tokens": null,
+        "cost_usd": null
+      },
+      "parent_seq": 3
+    },
+    {
+      "seq": 7,
+      "role": "Repair",
+      "kind": "tool_call",
+      "name": "cell_spans",
+      "input": {
+        "name": "cell_spans",
+        "table": 4,
+        "row": 1,
+        "column": 0
+      },
+      "output": {
+        "id": "cell:4:1:0",
+        "page": 10,
+        "cell_bbox": [
+          247.60000610351562,
+          79.51998901367188,
+          275.0980224609375,
+          89.07498931884766
+        ],
+        "spans": [
+          {
+            "text": "1",
+            "bbox": [
+              247.60000610351562,
+              79.83999633789062,
+              249.82400512695312,
+              85.30000305175781
+            ],
+            "size": 4.0,
+            "baseline": 84.0
+          },
+          {
+            "text": "222,704",
+            "bbox": [
+              249.8000030517578,
+              79.51998901367188,
+              275.0980224609375,
+              89.07498931884766
+            ],
+            "size": 7.0,
+            "baseline": 86.79998779296875
+          },
+          {
+            "text": "4",
+            "bbox": [
+              270.1470031738281,
+              89.31997680664062,
+              274.03900146484375,
+              98.8749771118164
+            ],
+            "size": 7.0,
+            "baseline": 96.5999755859375
+          }
+        ]
+      },
+      "outcome": "ok",
+      "reason": "Read bounded evidence from the incident PDF.",
+      "duration_ms": 6,
+      "usage": {
+        "calls": 0,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": "0"
+      },
+      "parent_seq": 6
+    },
+    {
+      "seq": 8,
+      "role": "Repair",
+      "kind": "decision",
+      "name": "Read model turn",
+      "input": {
+        "retry": false
+      },
+      "output": {
+        "turn": {
+          "kind": "final",
+          "cause": "raised_footnote",
+          "evidence": [
+            "cell:4:1:0"
+          ],
+          "patch": {
+            "base_sha256": "71fb97a09000f84dc62ad98fde7938e4d575de51a0c0343ecd81bda7fc1424cf",
+            "footnote": {
+              "max_size_ratio": 0.65,
+              "min_rise_ratio": 0.3,
+              "max_rise_ratio": 0.5,
+              "max_gap_pt": 0.5
+            }
+          }
+        }
+      },
+      "outcome": "ok",
+      "reason": "Validated the JSON turn.",
+      "duration_ms": 11189,
+      "usage": {
+        "calls": 1,
+        "input_tokens": null,
+        "output_tokens": null,
+        "cost_usd": null
+      },
+      "parent_seq": 3
+    },
+    {
+      "seq": 9,
+      "role": "Repair",
+      "kind": "handoff",
+      "name": "Submit diagnosis",
+      "input": {
+        "attempt": 1,
+        "source": "model"
+      },
+      "output": {
+        "kind": "final",
+        "cause": "raised_footnote",
+        "evidence": [
+          "cell:4:1:0"
+        ],
+        "patch": {
+          "base_sha256": "71fb97a09000f84dc62ad98fde7938e4d575de51a0c0343ecd81bda7fc1424cf",
+          "footnote": {
+            "max_size_ratio": 0.65,
+            "min_rise_ratio": 0.3,
+            "max_rise_ratio": 0.5,
+            "max_gap_pt": 0.5
+          }
+        }
+      },
+      "outcome": "ok",
+      "reason": "Handed a patch to Gate.",
+      "duration_ms": null,
+      "usage": {
+        "calls": 0,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": "0"
+      },
+      "parent_seq": 8
+    },
+    {
+      "seq": 10,
+      "role": "Gate",
+      "kind": "check",
+      "name": "Test the patch",
+      "input": {
+        "attempt": 1,
+        "baseline_months": [
+          "202411"
+        ]
+      },
+      "output": {
+        "reasons": [],
+        "months": {
+          "202503": {
+            "rejection": null,
+            "held": 0,
+            "rows": 78,
+            "cells": 465,
+            "passed": 254,
+            "failed": 0
+          },
+          "202411": {
+            "rejection": null,
+            "held": 0,
+            "rows": 68,
+            "cells": 399,
+            "passed": 232,
+            "failed": 0
+          }
+        }
+      },
+      "outcome": "ok",
+      "reason": "Patch passed all checks.",
+      "duration_ms": 681,
+      "usage": {
+        "calls": 0,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": "0"
+      },
+      "parent_seq": 9
+    },
+    {
+      "seq": 11,
+      "role": "Gate",
+      "kind": "human_gate",
+      "name": "Await human approval",
+      "input": {},
+      "output": {
+        "status": "awaiting_approval",
+        "scenario": "footnote_drift",
+        "patch": {
+          "base_sha256": "71fb97a09000f84dc62ad98fde7938e4d575de51a0c0343ecd81bda7fc1424cf",
+          "footnote": {
+            "max_size_ratio": 0.65,
+            "min_rise_ratio": 0.3,
+            "max_rise_ratio": 0.5,
+            "max_gap_pt": 0.5
+          }
+        },
+        "candidate": {
+          "table_1_headings": [
+            "Period"
+          ],
+          "table_4_headings": [
+            "Classification"
+          ],
+          "footnote": {
+            "max_size_ratio": 0.65,
+            "min_rise_ratio": 0.3,
+            "max_rise_ratio": 0.5,
+            "max_gap_pt": 0.5
+          }
+        }
+      },
+      "outcome": "held",
+      "reason": "Candidate ready for a human decision.",
+      "duration_ms": null,
+      "usage": {
+        "calls": 0,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": "0"
+      },
+      "parent_seq": 10
+    }
+  ],
+  "totals": {
+    "calls": 3,
+    "input_tokens": null,
+    "output_tokens": null,
+    "cost_usd": null
+  }
+}

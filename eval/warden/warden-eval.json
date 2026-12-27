@@ -1,0 +1,101 @@
+{
+  "pymupdf": "1.26.7",
+  "results": [
+    {
+      "month": "202407",
+      "rules": "footnote_disabled",
+      "held": 3,
+      "arithmetic_passed": 256,
+      "api_matches": 375,
+      "api_eligible": 378
+    },
+    {
+      "month": "202407",
+      "rules": "default",
+      "held": 0,
+      "arithmetic_passed": 261,
+      "api_matches": 378,
+      "api_eligible": 378
+    },
+    {
+      "month": "202411",
+      "rules": "footnote_disabled",
+      "held": 0,
+      "arithmetic_passed": 232,
+      "api_matches": 324,
+      "api_eligible": 324
+    },
+    {
+      "month": "202411",
+      "rules": "default",
+      "held": 0,
+      "arithmetic_passed": 232,
+      "api_matches": 324,
+      "api_eligible": 324
+    },
+    {
+      "month": "202503",
+      "rules": "footnote_disabled",
+      "held": 13,
+      "arithmetic_passed": 238,
+      "api_matches": 359,
+      "api_eligible": 373
+    },
+    {
+      "month": "202503",
+      "rules": "default",
+      "held": 0,
+      "arithmetic_passed": 254,
+      "api_matches": 373,
+      "api_eligible": 373
+    },
+    {
+      "month": "202508",
+      "rules": "footnote_disabled",
+      "held": 1,
+      "arithmetic_passed": 260,
+      "api_matches": 380,
+      "api_eligible": 381
+    },
+    {
+      "month": "202508",
+      "rules": "default",
+      "held": 0,
+      "arithmetic_passed": 262,
+      "api_matches": 381,
+      "api_eligible": 381
+    },
+    {
+      "month": "202606",
+      "rules": "footnote_disabled",
+      "held": 14,
+      "arithmetic_passed": 244,
+      "api_matches": 374,
+      "api_eligible": 388
+    },
+    {
+      "month": "202606",
+      "rules": "default",
+      "held": 0,
+      "arithmetic_passed": 260,
+      "api_matches": 388,
+      "api_eligible": 388
+    },
+    {
+      "month": "202609",
+      "rules": "footnote_disabled",
+      "held": 15,
+      "arithmetic_passed": 245,
+      "api_matches": 395,
+      "api_eligible": 410
+    },
+    {
+      "month": "202609",
+      "rules": "default",
+      "held": 0,
+      "arithmetic_passed": 263,
+      "api_matches": 410,
+      "api_eligible": 410
+    }
+  ]
+}

@@ -8,7 +8,8 @@ import re
 
 from pydantic import BaseModel, ConfigDict, ValidationError
 
-from extract import BBox, ExtractionError, Grid, UNIT_LINE, Word, text_of
+from extract import BBox, ExtractionError, Grid, UNIT_LINE, Word, heading_anchor, text_of
+from rules import DEFAULT_RULES, LayoutRules
 
 
 USD_MILLIONS = "millions of U.S. dollars"
@@ -64,16 +65,21 @@ def by_x(words: list[Word], centers: tuple[float, ...]) -> tuple[str, ...]:
     return tuple(text_of(tuple(group)) for group in groups)
 
 
-def column_labels(grid: Grid) -> tuple[tuple[str, ...], tuple[str, ...], list[int | None], str]:
-    row_heading = "Period" if grid.number == 1 else "Classification"
+def column_labels(
+    grid: Grid, rules: LayoutRules = DEFAULT_RULES,
+) -> tuple[tuple[str, ...], tuple[str, ...], list[int | None], str]:
     heading_lines = [line for line in grid.headers if not UNIT_LINE.fullmatch(line.text)]
-    anchor = next(i for i, line in enumerate(heading_lines) if any(w.text == row_heading for w in line.words))
+    match = heading_anchor(heading_lines, rules.headings(grid.number))
+    if match is None:
+        raise ExtractionError(f"Table {grid.number} has an unresolved row heading")
+    anchor, heading = match
+    row_heading = heading.text
     edges = grid.right_edges
     spacing = median(b - a for a, b in pairwise(edges))
     centers = tuple(edge - min(spacing / 2, 17) for edge in edges)
     group_lines = heading_lines[:anchor] if grid.number == 4 else []
     leaf_lines = heading_lines[anchor:] if grid.number == 4 else heading_lines
-    left = (centers[0] + next(w.center for w in heading_lines[anchor].words if w.text == row_heading)) / 2
+    left = (centers[0] + heading.center) / 2
     leaves = by_x([w for line in leaf_lines for w in line.words if w.center > left], centers)
     if any(not label for label in leaves):
         raise ExtractionError(f"Table {grid.number} has an unresolved column heading")
@@ -119,8 +125,10 @@ def validate_relationships(proposal: HeaderRelationships, evidence: HeaderEviden
         raise ValueError("This table has no column group headers")
 
 
-def infer_structure(grid: Grid, proposer: HeaderProposer | None = None) -> StructuredTable:
-    leaves, groups, col_parents, row_heading = column_labels(grid)
+def infer_structure(
+    grid: Grid, proposer: HeaderProposer | None = None, *, rules: LayoutRules = DEFAULT_RULES,
+) -> StructuredTable:
+    leaves, groups, col_parents, row_heading = column_labels(grid, rules)
     row_parents, row_groups = geometric_parents(grid)
     method = "geometry"
     if proposer is not None:

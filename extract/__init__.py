@@ -8,11 +8,13 @@ import re
 
 import pymupdf
 
+from rules import DEFAULT_RULES, FootnoteRules, LayoutRules
+
 
 BBox = tuple[float, float, float, float]
 COLUMNS = {1: 3, 4: 9}
 LINE_TOLERANCE = 1.4
-TITLE = re.compile(r"^Table\s+(\d+)\.\s+", re.I)
+TITLE = re.compile(r"^Table\s+(\d{1,3})\.\s+", re.I)
 UNIT_LINE = re.compile(r"^\[.*(?:\$|dollars).+\]$", re.I)
 FOOTER = re.compile(r"^(?:Notes?:|\.\.\.\s+No Transactions|\(\*\*\)\s+Less than)", re.I)
 NUMBERED_NOTE = re.compile(r"^([0-9]+)\s+[^\W\d_]")
@@ -128,14 +130,19 @@ def span_lines(page: pymupdf.Page, clip: BBox) -> list[tuple[TextSpan, ...]]:
     ]
 
 
-def raised_footnotes(lines: list[tuple[TextSpan, ...]]) -> dict[str, list[RaisedFootnote]]:
+def raised_footnotes(
+    lines: list[tuple[TextSpan, ...]], rules: FootnoteRules | None = DEFAULT_RULES.footnote,
+) -> dict[str, list[RaisedFootnote]]:
+    if rules is None:
+        return {}
     candidates: dict[str, list[RaisedFootnote]] = defaultdict(list)
     for spans in lines:
         for marker, amount in pairwise(span for span in spans if span.text.strip()):
             gap = amount.bbox[0] - marker.bbox[2]
             rise = amount.baseline - marker.baseline
-            if (re.fullmatch(r"[0-9]+", marker.text.strip()) and marker.size <= 0.8 * amount.size
-                    and 0.2 * amount.size <= rise <= 0.75 * amount.size and abs(gap) <= 1):
+            if (re.fullmatch(r"[0-9]+", marker.text.strip()) and marker.size <= rules.max_size_ratio * amount.size
+                    and rules.min_rise_ratio * amount.size <= rise <= rules.max_rise_ratio * amount.size
+                    and abs(gap) <= rules.max_gap_pt):
                 token = "".join((marker.text + amount.text).split())
                 candidates[token].append(RaisedFootnote(marker, amount))
     return candidates
@@ -214,20 +221,33 @@ def numbered_footer_start(
     return len(body)
 
 
-def build_grid(page: pymupdf.Page, lines: list[Line], start: int, end: int, number: int) -> Grid:
+def heading_anchor(lines: list[Line], words: tuple[str, ...]) -> tuple[int, Word] | None:
+    return next(((i, word) for i, line in enumerate(lines) for word in line.words if word.text in words), None)
+
+
+def table_titles(lines: list[Line]) -> list[tuple[int, int]]:
+    return [(i, int(match[1])) for i, line in enumerate(lines) if (match := TITLE.match(line.text))]
+
+
+def build_grid(
+    page: pymupdf.Page, lines: list[Line], start: int, end: int, number: int, rules: LayoutRules = DEFAULT_RULES,
+) -> Grid:
     title = lines[start]
     left, top, _, _ = title.bbox
     region = lines[start + 1:end]
-    row_header = "Period" if number == 1 else "Classification"
-    header_index = next((i for i, line in enumerate(region) if any(w.text == row_header for w in line.words)), None)
-    if header_index is None:
-        raise ExtractionError(f"Table {number} is missing its {row_header} header")
+    headings = rules.headings(number)
+    anchor = heading_anchor(region, headings)
+    if anchor is None:
+        raise ExtractionError(f"Table {number} is missing its {' or '.join(headings)} header")
+    header_index, _ = anchor
     first_row = next((i for i in range(header_index + 1, len(region)) if region[i].bbox[0] <= left + 12), None)
     if first_row is None:
         raise ExtractionError(f"Table {number} has no body rows")
     last_y = lines[end].bbox[1] if end < len(lines) else page.rect.y1
     spans = span_lines(page, (0, region[first_row].bbox[1] - LINE_TOLERANCE, page.rect.width, last_y))
-    footnotes = raised_footnotes(spans)
+    # Keep numbered-note boundaries independent of the cell recognition rule.
+    footer_markers = raised_footnotes(spans)
+    footnotes = footer_markers if rules.footnote == DEFAULT_RULES.footnote else raised_footnotes(spans, rules.footnote)
     pdf_lines = [Word("".join(span.text for span in line).strip(), enclosing(line)) for line in spans]
     # Use the PDF text lines as well as the rows, which merge text across the page.
     footer_top = min((line.bbox[1] for line in pdf_lines if FOOTER.match(line.text)), default=last_y + LINE_TOLERANCE)
@@ -237,7 +257,7 @@ def build_grid(page: pymupdf.Page, lines: list[Line], start: int, end: int, numb
     body = body_and_notes[:footer]
     edges = right_edges(body, left, page.rect.width, number)
     if footer < len(body_and_notes):
-        numbered_start = numbered_footer_start(body, pdf_lines, edges, left, footnotes)
+        numbered_start = numbered_footer_start(body, pdf_lines, edges, left, footer_markers)
         if numbered_start < footer:
             footer = numbered_start
             body = body_and_notes[:footer]
@@ -254,7 +274,7 @@ def build_grid(page: pymupdf.Page, lines: list[Line], start: int, end: int, numb
     )
 
 
-def extract_grids(pdf: bytes) -> list[Grid]:
+def extract_grids(pdf: bytes, rules: LayoutRules = DEFAULT_RULES) -> list[Grid]:
     try:
         document = pymupdf.open(stream=pdf, filetype="pdf")
     except (RuntimeError, ValueError) as exc:
@@ -269,14 +289,14 @@ def extract_grids(pdf: bytes) -> list[Grid]:
             raise ExtractionError("The PDF exceeds the 100-page limit", code="pdf_too_many_pages")
         for page in document:
             lines = page_lines(page)
-            titles = [(i, int(match[1])) for i, line in enumerate(lines) if (match := TITLE.match(line.text))]
+            titles = table_titles(lines)
             for pos, (start, number) in enumerate(titles):
                 if number not in COLUMNS:
                     continue
                 if number in grids:
                     raise ExtractionError(f"Multiple body titles found for Table {number}")
                 end = titles[pos + 1][0] if pos + 1 < len(titles) else len(lines)
-                grids[number] = build_grid(page, lines, start, end, number)
+                grids[number] = build_grid(page, lines, start, end, number, rules)
     if missing := COLUMNS.keys() - grids.keys():
         missing_titles = " and ".join(f"Table {number}" for number in sorted(missing))
         raise ExtractionError(f"Could not find the required table titles for {missing_titles}",
