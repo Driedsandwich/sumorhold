@@ -51,12 +51,12 @@ curl --fail-with-body -F 'file=@data/mts_202411.pdf' http://127.0.0.1:8000/table
 - `GET /demo/altered` は引数を取らず、2025 年 8 月の明細の印刷された合計を 1 か所だけ記憶の中で変えた写し（表 1 の FY 2025 → Year-to-Date の Receipts を 4,690,953 から 4,691,953 へ）を処理した結果を返します。保留の状態を試すための写しで、本物の明細ではありません。
 - MCP クライアントでは起動コマンドに仮想環境の Python、引数に `mcp_server.py` の絶対パスを指定します。stdio の `verified_table` に `pdf_base64` として PDF を渡すと、HTTP と同じ `tables`、`html`、`trace` が構造化 JSON で返ります。
 
-このコアはテキストレイヤーのある対応レイアウトを対象とします。OCR、別の表形式、見出しをまたぐ複数ページの表、永続化は未実装です。PDF の上限は 10 MiB・100 ページです。後から参照する GET のために、直近 16 件をメモリに保持します。コンテナ構成は [deploy/README.md](deploy/README.md) にあります。
+このコアはテキストレイヤーのある対応レイアウトを対象とします。OCR、別の表形式、見出しをまたぐ複数ページの表、永続化は未実装です。PDF の上限は 10 MiB・100 ページです。後から参照する GET のために、直近 16 件をメモリに保持します。コンテナ構成は [deploy/README.md](../deploy/README.md) にあります。
 
 ## データと使用部品の出典
 
-- PDF は U.S. Department of the Treasury の *Monthly Treasury Statement* です。同梱ファイルを使っています。 [2024年11月](data/mts_202411.pdf) · [2025年3月](heldout/mts_202503.pdf) · [2026年6月](heldout/mts_202606.pdf)
-- 評価用 JSON は U.S. Treasury Fiscal Data の Monthly Treasury Statement Table 1・Table 4 スナップショットです。 [2024年11月](data/) · [2025年3月と2026年6月](heldout/) · [Fiscal Data API](https://api.fiscaldata.treasury.gov)
+- PDF は U.S. Department of the Treasury の *Monthly Treasury Statement* です。同梱ファイルを使っています。 [2024年11月](../data/mts_202411.pdf) · [2025年3月](../heldout/mts_202503.pdf) · [2026年6月](../heldout/mts_202606.pdf)
+- 評価用 JSON は U.S. Treasury Fiscal Data の Monthly Treasury Statement Table 1・Table 4 スナップショットです。 [2024年11月](../data/) · [2025年3月と2026年6月](../heldout/) · [Fiscal Data API](https://api.fiscaldata.treasury.gov)
 - 座標付きのテキスト取得と標準表抽出ベースラインには Artifex の PyMuPDF を使用しています。 [PyMuPDF](https://github.com/pymupdf/PyMuPDF)
 - HTTP API とフォーム処理には FastAPI、Starlette、python-multipart を使用し、ASGI サーバーは Uvicorn です。 [FastAPI](https://github.com/fastapi/fastapi) · [Starlette](https://github.com/encode/starlette) · [python-multipart](https://github.com/Kludex/python-multipart) · [Uvicorn](https://github.com/Kludex/uvicorn)
 - MCP は公式 Python SDK、入出力と見出し提案の検証は Pydantic です。 [MCP Python SDK](https://github.com/modelcontextprotocol/python-sdk) · [Pydantic](https://github.com/pydantic/pydantic)
