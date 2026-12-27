@@ -11,7 +11,7 @@ The PDF must be a *Monthly Treasury Statement* containing **Table 1** (monthly r
 | Resource | Address |
 | --- | --- |
 | Web demo | `https://x535-tables-trial.vercel.app` |
-| Walkthrough video | `https://youtu.be/IfkRyeBhWXo` |
+| Walkthrough video | `https://youtu.be/70RifPrQ-2g` |
 | Repository | `https://github.com/Driedsandwich/sumorhold` |
 
 ## Why it matters
@@ -101,7 +101,7 @@ Reading accuracy was close. Every value miss across the 9 runs came from a super
 
 ## Repairing a reading rule
 
-The extractor depends on a few layout rules, such as the word at the head of the first column and the size and height of a footnote mark. When a rule no longer fits, the tool holds numbers or refuses the table. Warden is a command-line workflow that proposes a new rule and tests it before a person decides.
+The extractor depends on a few layout rules, such as the word at the head of the first column and the size and height of a footnote mark. When a rule no longer fits, the tool holds numbers or refuses the table. Warden is a command-line workflow in which a model can propose a new rule and code tests it before a person decides.
 
 | Role | Who does it | What it does |
 | --- | --- | --- |
