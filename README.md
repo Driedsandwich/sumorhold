@@ -11,7 +11,7 @@ The PDF must be a *Monthly Treasury Statement* containing **Table 1** (monthly r
 | Resource | Address |
 | --- | --- |
 | Web demo | `https://x535-tables-trial.vercel.app` |
-| Walkthrough video | `https://youtu.be/5r2Qh_lJlQY` |
+| Walkthrough video | `https://youtu.be/IfkRyeBhWXo` |
 | Repository | `https://github.com/Driedsandwich/sumorhold` |
 
 ## Why it matters
