@@ -387,8 +387,9 @@ query word must appear as a whole word somewhere in the combined row and column
 paths. Matches appear in source order. A query without words returns an empty
 list.
 
-A cell's `value` is an integer, an exact decimal string, or `null`. Its
-`source_text` preserves the PDF token as read. The `unit` can be `null` when
+A cell's `value` is a JSON integer in the range from −(2⁵³ − 1) to 2⁵³ − 1,
+an exact decimal string for other amounts, or `null`. Its `source_text`
+preserves the PDF token as read. The `unit` can be `null` when
 unconfirmed. Pages are one-based, and `bbox` is
 `[left, top, right, bottom]` in PDF points from the unrotated top-left of the
 page. Check `status` and `reasons` when using a value. A passed arithmetic check

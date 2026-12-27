@@ -8,9 +8,9 @@ import pymupdf
 import pytest
 
 from eval.run import compare, hold_disagreements, load_oracle, pipeline_rows
-from extract import Line, TextSpan, Word, extract_grids, match_footnote, raised_footnotes
+from extract import ExtractionError, Line, TextSpan, Word, extract_grids, match_footnote, raised_footnotes
 from pipeline import process_pdf
-from render import document_html, table_json
+from render import document_html, json_amount, table_json
 from structure import USD_MILLIONS, infer_structure
 from verify import parse_number, verify_table
 
@@ -201,3 +201,100 @@ def test_offline_disagreement_adds_hold_after_local_checks(pdf):
     assert incorrect[0].observed.cell.status == "held"
     assert incorrect[0].observed.cell.arithmetic_checks
     assert table_json(table)["rows"][1]["cells"][0]["page"] == 5
+
+
+def replace_pdf_words(pdf, page_index, replacements, *, fontsize=7):
+    with pymupdf.open(stream=pdf, filetype="pdf") as document:
+        page = document[page_index]
+        words = page.get_text("words")
+        edits = []
+        for old, new in replacements.items():
+            box = pymupdf.Rect(next(word[:4] for word in words if word[4] == old))
+            page.add_redact_annot(box + (0, 3, 0, -3))
+            edits.append((box, new))
+        page.apply_redactions(images=0, graphics=0)
+        font = pymupdf.Font("helv")
+        for box, new in edits:
+            if new is not None:
+                x = box.x1 - font.text_length(new, fontsize=fontsize)
+                page.insert_text((x, box.y0 + font.ascender * fontsize), new, fontsize=fontsize)
+        return document.tobytes()
+
+
+def test_two_amounts_in_one_slot_are_held(pdf):
+    edited = replace_pdf_words(pdf, 4, {"403,434": "12 12"})
+    first = table_json(process_pdf(edited)[0][0])
+    cell = first["rows"][1]["cells"][0]
+    assert cell["source_text"] == "12 12"
+    assert cell["status"] == "held"
+    assert cell["value"] is None
+
+
+def test_partial_amount_column_heading_is_refused(pdf):
+    edited = replace_pdf_words(pdf, 9, {"Gross": None})
+    with pytest.raises(ExtractionError, match="Table 4 has an unresolved column heading"):
+        process_pdf(edited)
+
+
+def test_large_parenthesized_amount_keeps_every_digit():
+    digits = "9" * 30
+    assert parse_number(f"({digits})").value == Decimal("-" + digits)
+
+
+def test_large_printed_difference_does_not_hide_a_disagreement(pdf):
+    large = "1" + "0" * 29
+    edited = replace_pdf_words(
+        pdf, 4, {"403,434": "2", "469,997": large, "66,564": large}, fontsize=6,
+    )
+    first = table_json(process_pdf(edited)[0][0])
+    cells = first["rows"][1]["cells"]
+    assert [cell["source_text"] for cell in cells] == ["2", large, large]
+    assert cells[2]["status"] == "held"
+    assert any("outlays less receipts failed" in reason for reason in cells[2]["reasons"])
+
+
+def test_large_integer_is_an_exact_json_string():
+    assert json_amount(Decimal("9007199254740993")) == "9007199254740993"
+
+
+@pytest.mark.parametrize("left,right", [("-", "123456"), ("12", ".34"), ("1", ",234"), ("12", "12"), ("12", "(34)")])
+def test_separate_print_runs_in_table_four(pdf, left, right):
+    with pymupdf.open(stream=pdf, filetype="pdf") as doc:
+        doc.select([4, 9])
+        page = doc[1]
+        top = next(w[1] for w in page.get_text("words") if w[4] == "137,495")
+        font = pymupdf.Font("helv")
+        y = top + font.ascender * 7
+        split_sign = left == "-"
+        x1 = 328 if split_sign else 341
+        x2 = 354 - font.text_length(right, fontsize=7) if split_sign else x1 - 2
+        page.insert_text((x1 - font.text_length(left, fontsize=7), y), left, fontsize=7)
+        page.insert_text((x2, y), right, fontsize=7)
+        fourth = process_pdf(doc.tobytes())[0][1]
+    refund, net = (fourth.cells[1, i] for i in (1, 2))
+    assert refund.parsed.kind == "blank"
+    if split_sign:
+        assert net.parsed.value == -123456
+    else:
+        assert net.status == "held"
+        assert net.parsed.value is None
+
+
+@pytest.mark.parametrize("angle", [90, 270])
+def test_rotation_keeps_all_totals(angle):
+    with pymupdf.open(HELDOUT / "mts_202503.pdf") as doc:
+        doc.select([4, 9])
+        original = process_pdf(doc.tobytes())[0]
+        for page in doc:
+            page.set_rotation(angle)
+        rotated = process_pdf(doc.tobytes())[0]
+    assert list(map(table_json, rotated)) == list(map(table_json, original))
+
+
+@pytest.mark.parametrize("page,old,new", [(4, "Outlays", "OUTLAYS"), (9, "Gross", "gross")])
+def test_case_only_heading_change_keeps_arithmetic(pdf, page, old, new):
+    edited = replace_pdf_words(pdf, page, {old: new})
+    before, after = (process_pdf(data)[0] for data in (pdf, edited))
+    for a, b in zip(before, after, strict=True):
+        assert a.structured.columns == b.structured.columns
+        assert a.arithmetic == b.arithmetic

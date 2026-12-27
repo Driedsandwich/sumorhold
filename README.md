@@ -59,7 +59,7 @@ flowchart LR
 
 ## Measured results
 
-A scored cell must match the Treasury Fiscal Data API on its value and both full heading paths. The denominator includes only cells with an API amount. The archived baseline uses PyMuPDF 1.26.7's `find_tables` under the same criterion.
+A scored cell must match the Treasury Fiscal Data API on its value and both full heading paths. The API gives dollars, so its amounts are rounded to the millions that the statement prints. A `(**)` mark matches when the API amount is below the printed threshold. Headings are compared without regard to case, spacing or a trailing colon. The denominator includes only cells with an API amount. The archived baseline uses PyMuPDF 1.26.7's `find_tables` under the same criterion.
 
 | Month | Role | Pipeline | PyMuPDF `find_tables` | Evaluation |
 | --- | --- | ---: | ---: | --- |
@@ -119,9 +119,9 @@ Both scenarios are experiments we set up. One uses the original March 2025 PDF w
 | Footnote recognition off, March 2025 | 13 cells held, 9 checks failed, 238 passed | 0 held, 0 failed, 254 passed |
 | Renamed heading, altered August 2025 | Table 1 refused | 489 cells read, 0 held |
 
-In the heading scenario we supplied the first proposal ourselves, as a control: accept only `Interval`. Gate rejected it because the other five months were refused. The model then proposed accepting either word, and all six months passed. In the footnote scenario the only reference month, November 2024, reads the same with or without footnote recognition, so the printed totals of March 2025 did the deciding. Gate also rejected five deliberately wrong footnote limits.
+In the heading scenario we supplied the first proposal ourselves, as a control: accept only `Interval`. Gate rejected it because the other five months were refused. The model then proposed accepting either word, and all six months passed. In the footnote scenario the only reference month, November 2024, reads the same with or without footnote recognition, so the printed totals of March 2025 did the deciding. Gate also rejected six deliberately wrong sets of footnote limits.
 
-Every run of these scenarios that we made with a model is counted here. Each setup ran each scenario three times.
+Every run of these scenarios that we made with a model is counted here. Each setup ran each scenario three times. [How each run ended](eval/warden/RUNS.md)
 
 | Setup | Runs that ended with a passing proposal waiting for approval |
 | --- | ---: |

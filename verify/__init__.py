@@ -2,11 +2,11 @@
 
 from collections import Counter, defaultdict
 from dataclasses import dataclass, field, replace
-from decimal import Decimal
+from decimal import Decimal, localcontext
 import re
 
 from extract import CandidateCell
-from structure import StructuredTable
+from structure import TABLE_1_AMOUNTS, TABLE_4_AMOUNTS, StructuredTable
 
 
 NUMBER = re.compile(r"[+-]?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?", re.ASCII)
@@ -35,6 +35,8 @@ def parse_number(raw: str) -> Parsed:
     footnote = None
     if (match := SUFFIX.search(text)) and match.start() != 0:
         text, footnote = text[:match.start()].strip(), match[1]
+    if re.search(r"[0-9]\s+[0-9]", text):
+        return Parsed("invalid")
     text = re.sub(r"\s+", "", text).replace("−", "-")
     negative = text.startswith("(") and text.endswith(")")
     if negative:
@@ -43,7 +45,7 @@ def parse_number(raw: str) -> Parsed:
     if not NUMBER.fullmatch(text) or (negative and text.startswith(("+", "-"))):
         return Parsed("invalid")
     value = Decimal(text.replace(",", ""))
-    return Parsed("number", -value if negative else value, footnote)
+    return Parsed("number", value.copy_negate() if negative else value, footnote)
 
 
 @dataclass(frozen=True)
@@ -146,9 +148,16 @@ def check_equation(
     if not terms or value is None or any(part is None for part, _ in inputs):
         table.arithmetic.skipped += 1
         return
-    estimate = sum(sign * part[0] for part, sign in inputs if part is not None)
-    tolerance = value[1] + sum(part[1] for part, _ in inputs if part is not None)
-    if abs(value[0] - estimate) > tolerance:
+    parts = [(part, sign) for part, sign in inputs if part is not None]
+    decimals = [*value, *(number for part, _ in parts for number in part)]
+    # Allow for the full range of decimal positions and carries from the sum.
+    places = max(number.adjusted() for number in decimals) - min(number.as_tuple().exponent for number in decimals)
+    with localcontext() as context:
+        context.prec = max(context.prec, places + len(str(len(decimals))) + 1)
+        estimate = sum(sign * part[0] for part, sign in parts)
+        tolerance = value[1] + sum(part[1] for part, _ in parts)
+        difference = abs(value[0] - estimate)
+    if difference > tolerance:
         table.arithmetic.failed += 1
         target_cell.reasons.append(
             f"{description} failed. Printed estimate {value[0]}, calculated {estimate}, tolerance {tolerance}"
@@ -161,6 +170,8 @@ def check_equation(
 
 
 def parse_candidate(candidate: CandidateCell) -> Parsed:
+    if candidate.overlapping:
+        return Parsed("invalid")
     if evidence := candidate.raised_footnote:
         parsed = parse_number(evidence.amount.text)
         if parsed.kind != "invalid":
@@ -197,11 +208,11 @@ def verify_table(structured: StructuredTable) -> VerifiedTable:
     for row in structured.rows:
         if not row.has_cells:
             continue
-        if structured.grid.number == 1 and structured.columns == (("Receipts",), ("Outlays",), ("Deficit/Surplus (-)",)):
+        if structured.grid.number == 1 and structured.columns == tuple((label,) for label in TABLE_1_AMOUNTS):
             check_equation(table, (row.index, 2), [((row.index, 1), 1), ((row.index, 0), -1)], "Deficit/surplus vs outlays less receipts")
         if structured.grid.number == 4:
             for col in range(0, len(structured.columns), 3):
                 group = structured.columns[col:col + 3]
-                if len({path[:-1] for path in group}) == 1 and [path[-1] for path in group] == ["Gross Receipts", "Refunds (Deduct)", "Receipts"]:
+                if len({path[:-1] for path in group}) == 1 and tuple(path[-1] for path in group) == TABLE_4_AMOUNTS:
                     check_equation(table, (row.index, col + 2), [((row.index, col), 1), ((row.index, col + 1), -1)], "Receipts vs gross less refunds")
     return table

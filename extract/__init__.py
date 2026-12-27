@@ -90,6 +90,7 @@ class CandidateCell:
     bbox: BBox
     bbox_kind: str = "text"
     raised_footnote: RaisedFootnote | None = None
+    overlapping: bool = False
 
 
 @dataclass(frozen=True)
@@ -175,22 +176,46 @@ def right_edges(body: list[Line], left: float, width: float, number: int) -> tup
     return tuple(sorted(median(cluster) for cluster in recurring))
 
 
+def overlapping_digits(page: pymupdf.Page, clip: BBox) -> list[tuple[float, float]]:
+    # get_text("words") can join two overprinted runs without a space.
+    flags = pymupdf.TEXTFLAGS_RAWDICT & ~pymupdf.TEXT_PRESERVE_IMAGES
+    points = []
+    for block in page.get_text("rawdict", clip=clip, flags=flags)["blocks"]:
+        for line in block.get("lines", ()):
+            for span in line["spans"]:
+                for a, b in pairwise(span["chars"]):
+                    x, y, _, bottom = b["bbox"]
+                    if a["c"].isdigit() and b["c"] in "0123456789.,(" and a["bbox"][2] - x > 1:
+                        points.append((x, (y + bottom) / 2))
+    return points
+
+
 def make_row(
     line: Line, edges: tuple[float, ...], slot_left: float, footnotes: dict[str, list[RaisedFootnote]],
+    overlaps: list[tuple[float, float]],
 ) -> CandidateRow | None:
     label = tuple(w for w in line.words if w.bbox[0] < slot_left)
     if not label:
         return None
     amounts: list[list[Word]] = [[] for _ in edges]
-    for word in line.words[len(label):]:
+    for pos, word in enumerate(line.words[len(label):], start=len(label)):
         index = min(range(len(edges)), key=lambda j: abs(edges[j] - word.bbox[2]))
+        # A detached sign can be closer to the preceding right edge even
+        # though it lies wholly inside the following amount's column.
+        if word.text in ("-", "−", "+") and index + 1 < len(edges) and pos + 1 < len(line.words):
+            following = line.words[pos + 1]
+            if (word.bbox[0] > edges[index] + 2 and abs(following.bbox[2] - edges[index + 1]) <= 2
+                    and 0 <= following.bbox[0] - word.bbox[2] <= 3 and AMOUNT_ANCHOR.fullmatch(following.text)):
+                index += 1
         amounts[index].append(word)
     _, y0, _, y1 = line.bbox
     row_cells = []
     for i, words in enumerate(amounts):
         if words:
             raw, bbox = text_of(tuple(words)), enclosing(tuple(words))
-            row_cells.append(CandidateCell(raw, bbox, raised_footnote=match_footnote(raw, bbox, footnotes)))
+            overlap = any(bbox[0] <= x <= bbox[2] and bbox[1] <= y <= bbox[3] for x, y in overlaps)
+            row_cells.append(CandidateCell(raw, bbox, raised_footnote=match_footnote(raw, bbox, footnotes),
+                                           overlapping=overlap))
         else:
             start = slot_left if i == 0 else edges[i - 1] + 1
             row_cells.append(CandidateCell("", (start, y0, edges[i], y1), "inferred_slot"))
@@ -263,7 +288,8 @@ def build_grid(
             body = body_and_notes[:footer]
             edges = right_edges(body, left, page.rect.width, number)
     slot_left = 2 * edges[0] - edges[1]
-    rows = tuple(row for line in body if (row := make_row(line, edges, slot_left, footnotes)) is not None)
+    overlaps = overlapping_digits(page, (slot_left, body[0].bbox[1], page.rect.width, body[-1].bbox[3]))
+    rows = tuple(row for line in body if (row := make_row(line, edges, slot_left, footnotes, overlaps)) is not None)
     if not rows:
         raise ExtractionError(f"Table {number} has no candidate rows")
     bottom = max(line.bbox[3] for line in body)
@@ -288,6 +314,10 @@ def extract_grids(pdf: bytes, rules: LayoutRules = DEFAULT_RULES) -> list[Grid]:
         if len(document) > 100:
             raise ExtractionError("The PDF exceeds the 100-page limit", code="pdf_too_many_pages")
         for page in document:
+            # This private document is used only for extraction. Match the
+            # unrotated coordinate system of get_text(), including page bounds.
+            if page.rotation:
+                page.set_rotation(0)
             lines = page_lines(page)
             titles = table_titles(lines)
             for pos, (start, number) in enumerate(titles):

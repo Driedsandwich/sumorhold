@@ -46,7 +46,7 @@ def _human() -> dict:
     return _step("Human", "a person", "Nothing changes until a person approves", """
       <p>The tests passed, and the rule in use is still the old one. The run stops here and waits.</p>
       <p>Approval happens on the operator's own machine, with the ID of a run made there:</p>
-      <pre>python -m warden approve RUN_ID</pre>
+      <pre>python -m warden approve RUN_ID --output-dir files</pre>
       <p>We approved a copy of this run to test the next part. The same scenario then finished with no incident,
       and a second approval of the same run was refused.</p>""")
 
@@ -87,7 +87,7 @@ def _footnote(run: dict) -> dict:
               {_table(['March 2025', 'Current rule', 'Proposed rule'], [['Numbers held', str(before['held']), str(after['held'])], ['Failed checks', str(before['failed']), str(after['failed'])], ['Passing checks', str(before['passed']), str(after['passed'])]], 'The same PDF, read with each rule')}
               <p>In this scenario the printed totals decide. November 2024 was also read again and every cell stayed the same,
               but that month reads the same with or without footnote recognition, so it is a weak test here.</p>
-              <p>Separately, we gave Gate five wrong limits. The March 2025 checks rejected all five.</p>"""),
+              <p>Separately, we gave Gate six wrong sets of limits. The March 2025 checks rejected all six.</p>"""),
             _human(),
         ],
     }

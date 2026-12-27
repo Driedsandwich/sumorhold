@@ -8,11 +8,13 @@ from time import monotonic
 from typing import TYPE_CHECKING, Annotated, Literal
 
 import pymupdf
-from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, ValidationError, model_validator
+from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, ValidationError, field_validator, model_validator
+
+from pydantic.json_schema import SkipJsonSchema
 
 from extract import page_lines, span_lines, table_titles
 from pipeline import PDF_LOCK
-from rules import RulePatch
+from rules import FootnoteRules, RulePatch
 from runs.budget import Work
 from runs.record import Usage
 from warden.gate import Incident
@@ -55,11 +57,22 @@ class ToolTurn(Message):
     tool: Tool
 
 
+class RepairPatch(RulePatch):
+    footnote: FootnoteRules | SkipJsonSchema[None] = Field(default_factory=lambda: None)
+
+    @field_validator("footnote")
+    @classmethod
+    def require_footnote_limits(cls, value: FootnoteRules | None) -> FootnoteRules:
+        if value is None:
+            raise ValueError("Footnote limits cannot be null")
+        return value
+
+
 class Diagnosis(Message):
     kind: Literal["final"]
     cause: Literal["raised_footnote", "row_heading", "unknown"]
     evidence: Annotated[tuple[Annotated[str, Field(max_length=32)], ...], Field(max_length=8)]
-    patch: RulePatch | None = None
+    patch: RepairPatch | None = None
 
     @model_validator(mode="after")
     def check_diagnosis(self):

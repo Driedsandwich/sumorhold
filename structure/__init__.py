@@ -12,6 +12,8 @@ from extract import BBox, ExtractionError, Grid, UNIT_LINE, Word, heading_anchor
 from rules import DEFAULT_RULES, LayoutRules
 
 
+TABLE_1_AMOUNTS = ("Receipts", "Outlays", "Deficit/Surplus (-)")
+TABLE_4_AMOUNTS = ("Gross Receipts", "Refunds (Deduct)", "Receipts")
 USD_MILLIONS = "millions of U.S. dollars"
 MILLIONS_LABEL = re.compile(r"\[\s*\$\s*millions\s*\]", re.I)
 
@@ -81,8 +83,11 @@ def column_labels(
     leaf_lines = heading_lines[anchor:] if grid.number == 4 else heading_lines
     left = (centers[0] + heading.center) / 2
     leaves = by_x([w for line in leaf_lines for w in line.words if w.center > left], centers)
-    if any(not label for label in leaves):
+    expected = TABLE_1_AMOUNTS if grid.number == 1 else TABLE_4_AMOUNTS * (len(edges) // 3)
+    if tuple(label.lower() for label in leaves) != tuple(label.lower() for label in expected):
         raise ExtractionError(f"Table {grid.number} has an unresolved column heading")
+    # Use the same names for arithmetic checks and for the public column paths.
+    leaves = expected
     if grid.number == 1:
         return leaves, (), [None] * len(leaves), row_heading
     groups = by_x([w for line in group_lines for w in line.words if w.center > left], centers[1::3])

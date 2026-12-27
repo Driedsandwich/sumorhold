@@ -452,3 +452,36 @@ def test_prompt_schema_does_not_reveal_working_footnote_values():
     schema = TURN.json_schema()["$defs"]["FootnoteRules"]
     assert set(schema["required"]) == set(schema["properties"])
     assert all("default" not in field for field in schema["properties"].values())
+
+
+def test_model_cannot_replace_footnote_limits_with_null():
+    turn = {
+        "kind": "final",
+        "cause": "raised_footnote",
+        "evidence": ["cell:4:1:0"],
+        "patch": {"base_sha256": DEFAULT_RULES.digest, "footnote": None},
+    }
+    with pytest.raises(ValidationError, match="Footnote limits cannot be null"):
+        TURN.validate_json(json.dumps(turn))
+
+
+def test_prompt_footnote_limits_are_optional_but_not_nullable():
+    schema = TURN.json_schema()["$defs"]["RepairPatch"]
+    assert "footnote" not in schema["required"]
+    assert schema["properties"]["footnote"].get("$ref") == "#/$defs/FootnoteRules"
+
+
+@pytest.mark.parametrize("limits", [
+    {"max_size_ratio": 0.3},
+    {"min_rise_ratio": 0.6, "max_rise_ratio": 0.8},
+    {"min_rise_ratio": 0.1, "max_rise_ratio": 0.2},
+    {"max_gap_pt": 0.0},
+    {"max_size_ratio": 0.55, "min_rise_ratio": 0.35, "max_rise_ratio": 0.4, "max_gap_pt": 0.1},
+    {"max_size_ratio": 0.62, "min_rise_ratio": 0.33, "max_rise_ratio": 0.36, "max_gap_pt": 0.05},
+])
+def test_gate_rejects_wrong_footnote_limits(drift, limits):
+    before = read(drift.target, NO_FOOTNOTE_RULES)
+    baselines = tuple(Baseline(month, read(month, NO_FOOTNOTE_RULES)) for month in drift.references)
+    result = gate(Incident(drift.target, NO_FOOTNOTE_RULES, before), baselines, footnote_patch(**limits))
+    assert result.rules is None
+    assert result.reasons == ("Target still has 13 held cells", "Target has 9 failed arithmetic checks")

@@ -8,6 +8,9 @@ from itertools import groupby
 from verify import Cell, VerifiedTable
 
 
+MAX_SAFE_JSON_INTEGER = 2**53 - 1
+
+
 STATUS_LABELS = {
     "arithmetic_checked": "Arithmetic checked",
     "read_unchecked": "Read, unchecked",
@@ -18,7 +21,9 @@ STATUS_LABELS = {
 def json_amount(value: Decimal | None) -> int | str | None:
     if value is None:
         return None
-    return int(value) if value == value.to_integral_value() else format(value, "f")
+    if -MAX_SAFE_JSON_INTEGER <= value <= MAX_SAFE_JSON_INTEGER and value == value.to_integral_value():
+        return int(value)
+    return format(value, "f")
 
 
 def table_json(table: VerifiedTable) -> dict:
