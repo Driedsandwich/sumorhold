@@ -1,6 +1,6 @@
 # Warden runs with a model
 
-All 18 runs behind the counts in the README, made on 24 December 2026 (UTC). Each row is taken from that run's own record. In `heading_rename` the first proposal is the control that we supplied, so its first Gate result is always "rejected".
+All 18 runs behind the counts in the README, made on 24 December 2026 in UTC, which is 25 December in Japan, the date shown on the site. Each row is taken from that run's own record. In `heading_rename` the first proposal is the control that we supplied, so its first Gate result is always "rejected".
 
 The site shows run 1 of each scenario in the first setup, and those two records are published in full: [footnote](../../web/warden/footnote_drift.json) and [heading](../../web/warden/heading_rename.json). The other 16 are summarized here only.
 

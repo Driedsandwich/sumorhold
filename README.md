@@ -11,7 +11,7 @@ The PDF must be a *Monthly Treasury Statement* containing **Table 1** (monthly r
 | Resource | Address |
 | --- | --- |
 | Web demo | `https://sumorhold.vercel.app` |
-| Walkthrough video | `https://youtu.be/5FJvwckgdrs` |
+| Walkthrough video | `https://youtu.be/BkByko0-CZc` |
 | Repository | `https://github.com/Driedsandwich/sumorhold` |
 
 ## Why it matters
